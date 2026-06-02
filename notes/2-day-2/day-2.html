@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Day 2：视频网站项目开发 - 任务总结</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            max-width: 960px;
+            margin: 40px auto;
+            padding: 0 20px;
+            line-height: 1.7;
+            color: #2c3e50;
+        }
+
+        h1 {
+            border-bottom: 2px solid #42b983;
+            padding-bottom: 10px;
+        }
+
+        h2 {
+            border-left: 4px solid #42b983;
+            padding-left: 10px;
+            margin-top: 40px;
+        }
+
+        h3 {
+            margin-top: 25px;
+            color: #34495e;
+        }
+
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            margin: 15px 0;
+        }
+
+        th,
+        td {
+            border: 1px solid #ddd;
+            padding: 8px 12px;
+            text-align: left;
+        }
+
+        th {
+            background: #f2f2f2;
+        }
+
+        code {
+            background: #f4f4f4;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.95em;
+        }
+
+        pre {
+            background: #2d2d2d;
+            color: #f8f8f2;
+            padding: 15px;
+            border-radius: 8px;
+            overflow-x: auto;
+        }
+
+        pre code {
+            background: transparent;
+            padding: 0;
+            color: inherit;
+        }
+
+        .done {
+            color: #42b983;
+            font-weight: bold;
+        }
+
+        .pit {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 10px 15px;
+            margin: 10px 0;
+            border-radius: 4px;
+        }
+
+        .pit::before {
+            content: '⚠️ 踩坑：';
+            font-weight: bold;
+        }
+
+        .knowledge {
+            background: #d1ecf1;
+            border-left: 4px solid #17a2b8;
+            padding: 10px 15px;
+            margin: 10px 0;
+            border-radius: 4px;
+        }
+
+        .knowledge::before {
+            content: '📚 知识点：';
+            font-weight: bold;
+        }
+
+        .file-new {
+            color: #42b983;
+            font-weight: bold;
+        }
+
+        .file-edit {
+            color: #e67e22;
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>Day 2：视频网站项目开发 — 任务总结</h1>
+
+    <h2>1. 今日完成清单</h2>
+    <table>
+        <tr>
+            <th>任务</th>
+            <th>内容</th>
+            <th>状态</th>
+        </tr>
+        <tr>
+            <td>创建 NavBar.vue</td>
+            <td>使用 Element UI 的 <code>&lt;el-menu&gt;</code> 创建导航栏组件，开启路由模式，根据登录状态动态显示菜单项</td>
+            <td class="done">✅ 完成</td>
+        </tr>
+        <tr>
+            <td>创建 user.js 模块</td>
+            <td>Vuex 用户模块：包含
+                state（token、userInfo）、mutations（SET_TOKEN、SET_USERINFO、CLEAR_LOGIN）、actions（login、logout）、getters（isLoggedIn、userName）
+            </td>
+            <td class="done">✅ 完成</td>
+        </tr>
+        <tr>
+            <td>注册 user 模块</td>
+            <td>在 <code>store/index.js</code> 中注册 user 模块</td>
+            <td class="done">✅ 完成</td>
+        </tr>
+        <tr>
+            <td>完善 LoginView.vue</td>
+            <td>创建登录表单（用户名 + 密码），添加表单校验规则，实现登录逻辑（dispatch → then → redirect）</td>
+            <td class="done">✅ 完成</td>
+        </tr>
+        <tr>
+            <td>修复 ESLint CR 报错</td>
+            <td>配置 <code>.prettierrc.json</code> 的 <code>endOfLine: "auto"</code>，执行 <code>npm run lint</code>，重载 VSCode
+                窗口</td>
+            <td class="done">✅ 已修复</td>
+        </tr>
+        <tr>
+            <td>修复字段名不一致</td>
+            <td>将 <code>userName</code> 统一为所有文件的字段名</td>
+            <td class="done">✅ 已修复</td>
+        </tr>
+    </table>
+
+    <h2>2. 涉及知识点</h2>
+
+    <h3>2.1 新学知识点</h3>
+
+    <div class="knowledge">
+        <strong>组件中不需要重复引入 Vue 和 Element UI</strong><br>
+        因为它们在 <code>main.js</code> 中已经通过 <code>Vue.use()</code> 全局注册过了。任何 <code>.vue</code> 文件中都可以直接使用
+        <code>&lt;el-menu&gt;</code>、<code>&lt;el-input&gt;</code> 等组件，不需要再次 <code>import</code>。<br>
+        但 <code>mapGetters</code> 等辅助函数不是全局的，必须在使用的组件中单独 <code>import</code>。
+    </div>
+
+    <div class="knowledge">
+        <strong><code>el-menu</code> 的 <code>router</code> 属性</strong><br>
+        开启路由模式后，点击 <code>&lt;el-menu-item&gt;</code> 会自动调用 <code>this.$router.push(index)</code> 跳转页面。此时
+        <code>index</code> 的值必须是有意义的路由路径（如 <code>"/"</code>、<code>"/login"</code>），不能随便写。
+    </div>
+
+    <div class="knowledge">
+        <strong><code>:default-active="$route.path"</code></strong><br>
+        根据当前 URL 自动高亮对应的菜单项。原理是将当前路径传给 <code>&lt;el-menu&gt;</code>，Element UI 内部找到 <code>index</code>
+        等于该路径的菜单项，给它加上高亮样式。
+    </div>
+
+    <div class="knowledge">
+        <strong>表单校验三要素</strong><br>
+        ① <code>:model="formData"</code> 指定表单数据对象<br>
+        ② <code>:rules="rules"</code> 指定校验规则对象<br>
+        ③ <code>&lt;el-form-item prop="字段名"&gt;</code> 指定当前表单项对应哪条规则<br>
+        <code>prop</code> 的值必须和 <code>rules</code> 中的键名完全一致。
+    </div>
+
+    <div class="knowledge">
+        <strong>每条校验规则的属性</strong><br>
+        • <code>required: true</code> — 必填<br>
+        • <code>message: "提示文字"</code> — 校验失败时的提示<br>
+        • <code>trigger: "blur"</code> — 触发校验的时机（失焦时）
+    </div>
+
+    <div class="knowledge">
+        <strong><code>this.$refs.loginForm.validate(callback)</code></strong><br>
+        手动触发表单校验。<code>callback</code> 的参数 <code>valid</code> 是布尔值，<code>true</code> 表示所有规则通过，<code>false</code>
+        表示至少有一条不通过。
+    </div>
+
+    <h3>2.2 复习知识点</h3>
+    <table>
+        <tr>
+            <th>知识点</th>
+            <th>复习内容</th>
+        </tr>
+        <tr>
+            <td>Vue 组件规范</td>
+            <td>组件模板必须有且只有一个根元素；<code>data</code> 必须用函数返回对象；<code>import</code> 语句写在 <code>&lt;script&gt;</code> 标签最顶部
+            </td>
+        </tr>
+        <tr>
+            <td>单闭合标签</td>
+            <td>Vue 组件如果没有插槽内容，可以使用单闭合标签 <code>&lt;NavBar /&gt;</code>，不需要写成 <code>&lt;NavBar&gt;&lt;/NavBar&gt;</code>
+            </td>
+        </tr>
+        <tr>
+            <td>Vuex 模块化</td>
+            <td><code>namespaced: true</code> 开启命名空间；<code>mapGetters('模块名', ['Getter名'])</code> 映射到 computed</td>
+        </tr>
+        <tr>
+            <td>Promise</td>
+            <td><code>dispatch</code> 返回 Promise；<code>.then()</code> 处理成功；<code>.catch()</code> 处理失败；链式调用</td>
+        </tr>
+        <tr>
+            <td>$route vs $router</td>
+            <td><code>$route</code> 是当前路由信息（只读）；<code>$router</code> 是路由管理器（可操作跳转）</td>
+        </tr>
+        <tr>
+            <td>$route.query.redirect</td>
+            <td>获取 URL 查询参数。路由守卫中通过 <code>next({ query: { redirect: to.fullPath } })</code> 保存原目标路径</td>
+        </tr>
+        <tr>
+            <td>localStorage</td>
+            <td>浏览器本地存储。刷新页面不丢失。Token 和用户名同时存在 Vuex 和 localStorage 中，保证刷新后登录状态不丢失</td>
+        </tr>
+    </table>
+
+    <h2>3. 今日踩坑记录</h2>
+
+    <div class="pit">
+        <strong>坑 1：ESLint 报 <code>Delete CR</code> 错误</strong><br>
+        原因：Windows 换行符 CRLF 和 Prettier 默认期望的 LF 不兼容。<br>
+        解决：在 <code>.prettierrc.json</code> 中设置 <code>"endOfLine": "auto"</code>，然后执行 <code>npm run lint</code>，最后重载
+        VSCode 窗口（<code>Ctrl+Shift+P</code> → <code>Reload Window</code>）。
+    </div>
+
+    <div class="pit">
+        <strong>坑 2：字段名不一致导致用户名无法显示</strong><br>
+        原因：<code>LoginView.vue</code> 中表单数据字段是 <code>userName</code>，但 <code>user.js</code> 的 state 中是
+        <code>name</code>，登录成功后 SET_USERINFO 读取 <code>userInfo.name</code> 时找不到值。<br>
+        解决：统一所有文件的字段名为 <code>userName</code>。
+    </div>
+
+    <div class="pit">
+        <strong>坑 3：<code>:rules</code> 写了但没定义</strong><br>
+        原因：模板中写了 <code>:rules="rules"</code>，但 <code>data</code> 中没有定义 <code>rules</code> 对象，控制台报错。<br>
+        解决：在 <code>data</code> 中补充校验规则对象。
+    </div>
+
+    <div class="pit">
+        <strong>坑 4：<code>CLEAR_LOGIN</code> 中 <code>state.userInfo.name = ";"</code> 笔误</strong><br>
+        原因：空字符串误写为包含分号的字符串 <code>";"</code>。<br>
+        解决：改为 <code>state.userInfo.userName = ""</code>。
+    </div>
+
+    <h2>4. 当前项目文件结构</h2>
+    <pre><code>video-site/
+├── index.html
+├── package.json
+├── vite.config.js
+├── .eslintrc.cjs
+├── .prettierrc.json
+├── public/
+│   └── data/
+│       └── videos.json
+└── src/
+    ├── main.js                    ✅
+    ├── App.vue                    ✅
+    ├── router/
+    │   └── index.js               ✅
+    ├── store/
+    │   ├── index.js               ✅
+    │   └── modules/
+    │       └── user.js            ✅ 今日新建
+    ├── views/
+    │   ├── HomeView.vue           ✅
+    │   ├── VideoView.vue          ✅
+    │   ├── LoginView.vue          ✅ 今日完善
+    │   └── UserView.vue           ✅
+    └── components/
+        └── NavBar.vue             ✅ 今日新建
+</code></pre>
+
+    <h2>5. 今日完成的关键代码片段</h2>
+
+    <h3>5.1 NavBar.vue 导航栏</h3>
+    <pre><code>&lt;el-menu mode="horizontal" :default-active="$route.path" router&gt;
+  &lt;el-menu-item index="/"&gt;首页&lt;/el-menu-item&gt;
+  &lt;el-menu-item index="/login" v-if="!isLoggedIn"&gt;登录页&lt;/el-menu-item&gt;
+  &lt;el-menu-item index="/user" v-else&gt;用户中心&lt;/el-menu-item&gt;
+  &lt;el-menu-item index="/video/1"&gt;视频播放页&lt;/el-menu-item&gt;
+&lt;/el-menu&gt;</code></pre>
+
+    <h3>5.2 user.js 用户模块</h3>
+    <pre><code>// state.token 从 localStorage 恢复，刷新不丢失
+token: localStorage.getItem("token") || ""
+
+// isLoggedIn Getter：token 有值就返回 true
+isLoggedIn(state) {
+  return !!state.token
+}
+
+// login Action：模拟异步登录，返回 Promise
+login(context, userInfo) {
+  return new Promise((resolve) => {
+    setTimeout(() => {
+      context.commit("SET_TOKEN", "fake-token-" + Date.now())
+      context.commit("SET_USERINFO", userInfo)
+      resolve(true)
+    }, 1000)
+  })
+}</code></pre>
+
+    <h3>5.3 LoginView.vue 登录逻辑</h3>
+    <pre><code>handleLogin() {
+  this.$refs.loginForm.validate((valid) => {
+    if (!valid) return
+    this.$store
+      .dispatch("user/login", this.loginFormData)
+      .then(() => {
+        const redirect = this.$route.query.redirect || "/"
+        this.$router.replace(redirect)
+      })
+      .catch(() => {
+        this.$message.error("登录失败，请重试")
+      })
+  })
+}</code></pre>
+
+    <h2>6. 明日计划</h2>
+    <ol>
+        <li>完善首页 <code>HomeView.vue</code>（视频列表 + 分类筛选 + 搜索）</li>
+        <li>创建 <code>VideoCard.vue</code> 视频卡片组件</li>
+        <li>完善播放页 <code>VideoView.vue</code>（视频播放器）</li>
+    </ol>
+
+</body>
+
+</html>

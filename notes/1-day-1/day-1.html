@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Day 1：视频网站项目骨架搭建 - 任务总结</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            max-width: 960px;
+            margin: 40px auto;
+            padding: 0 20px;
+            line-height: 1.7;
+            color: #2c3e50;
+        }
+
+        h1 {
+            border-bottom: 2px solid #42b983;
+            padding-bottom: 10px;
+        }
+
+        h2 {
+            border-left: 4px solid #42b983;
+            padding-left: 10px;
+            margin-top: 40px;
+        }
+
+        h3 {
+            margin-top: 25px;
+            color: #34495e;
+        }
+
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            margin: 15px 0;
+        }
+
+        th,
+        td {
+            border: 1px solid #ddd;
+            padding: 8px 12px;
+            text-align: left;
+        }
+
+        th {
+            background: #f2f2f2;
+        }
+
+        code {
+            background: #f4f4f4;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.95em;
+        }
+
+        .done {
+            color: #42b983;
+            font-weight: bold;
+        }
+
+        .review {
+            color: #e67e22;
+            font-weight: bold;
+        }
+
+        .pit {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 10px 15px;
+            margin: 10px 0;
+            border-radius: 4px;
+        }
+
+        .pit::before {
+            content: '⚠️ 踩坑：';
+            font-weight: bold;
+        }
+
+        .knowledge {
+            background: #d1ecf1;
+            border-left: 4px solid #17a2b8;
+            padding: 10px 15px;
+            margin: 10px 0;
+            border-radius: 4px;
+        }
+
+        .knowledge::before {
+            content: '📚 知识点：';
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>Day 1：视频网站项目骨架搭建 — 任务总结</h1>
+
+    <h2>1. 今日完成清单</h2>
+    <table>
+        <tr>
+            <th>任务</th>
+            <th>内容</th>
+            <th>状态</th>
+        </tr>
+        <tr>
+            <td>项目创建</td>
+            <td>使用 <code>npm create vue@legacy</code> 创建 Vite + Vue 2 项目</td>
+            <td class="done">✅ 完成</td>
+        </tr>
+        <tr>
+            <td>ESLint/Prettier 配置</td>
+            <td>配置缩进为 4 空格、关闭换行符检查</td>
+            <td class="done">✅ 完成</td>
+        </tr>
+        <tr>
+            <td>安装依赖</td>
+            <td>手动安装 vue-router@3、vuex@3、element-ui、axios</td>
+            <td class="done">✅ 完成</td>
+        </tr>
+        <tr>
+            <td>创建 main.js</td>
+            <td>入口文件：引入 Vue、App、router、store、Element UI，创建 Vue 实例</td>
+            <td class="done">✅ 完成</td>
+        </tr>
+        <tr>
+            <td>创建 router/index.js</td>
+            <td>路由配置：4 个路由 + History 模式 + 全局前置守卫</td>
+            <td class="done">✅ 完成</td>
+        </tr>
+        <tr>
+            <td>创建 store/index.js</td>
+            <td>Vuex Store 入口，模块暂时为空</td>
+            <td class="done">✅ 完成</td>
+        </tr>
+        <tr>
+            <td>创建 App.vue</td>
+            <td>根组件：导航栏占位 + <code>&lt;router-view /&gt;</code></td>
+            <td class="done">✅ 完成</td>
+        </tr>
+        <tr>
+            <td>创建 4 个页面占位组件</td>
+            <td>HomeView、VideoView、LoginView、UserView 的完整 .vue 结构</td>
+            <td class="done">✅ 完成</td>
+        </tr>
+        <tr>
+            <td>修复 .vue 文件结构</td>
+            <td>从纯 HTML 片段改为完整的 &lt;template&gt; + &lt;script&gt; 结构</td>
+            <td class="done">✅ 已修复</td>
+        </tr>
+        <tr>
+            <td>项目启动验证</td>
+            <td>执行 <code>npm run dev</code>，页面正常显示</td>
+            <td class="done">✅ 完成</td>
+        </tr>
+    </table>
+
+    <h2>2. 今日涉及知识点</h2>
+
+    <h3>2.1 新学知识点</h3>
+    <div class="knowledge">
+        <strong>Vite 项目的 index.html</strong><br>
+        位于项目根目录（不是 public/ 里），只做两件事：<br>
+        ① 提供 Vue 挂载点 <code>&lt;div id="app"&gt;&lt;/div&gt;</code><br>
+        ② 加载入口 JS <code>&lt;script type="module" src="/src/main.js"&gt;</code>
+    </div>
+
+    <div class="knowledge">
+        <strong>views/ 和 components/ 的区别</strong><br>
+        • <code>views/</code>：放页面级组件，和路由一一对应（如 HomeView、LoginView）<br>
+        • <code>components/</code>：放可复用组件，被页面引用（如 NavBar、VideoCard）
+    </div>
+
+    <div class="knowledge">
+        <strong>路由 meta 属性</strong><br>
+        <code>meta</code> 是路由元信息，可以放任意自定义数据（如 <code>requiresAuth: true</code>）。它只是一个"标签"，不执行任何逻辑，真正的权限检查由路由守卫
+        <code>beforeEach</code> 完成。
+    </div>
+
+    <h3>2.2 复习知识点</h3>
+    <table>
+        <tr>
+            <th>知识点</th>
+            <th>复习内容</th>
+        </tr>
+        <tr>
+            <td class="review">ESM 导入导出</td>
+            <td><code>export default xxx</code> → <code>import 任意名 from '...'</code><br><code>export const xxx</code> →
+                <code>import { xxx } from '...'</code>（必须花括号 + 名字一致）</td>
+        </tr>
+        <tr>
+            <td class="review">创建 Vue 实例</td>
+            <td><code>new Vue({ router, store, render: h => h(App) }).$mount('#app')</code></td>
+        </tr>
+        <tr>
+            <td class="review">Vue Router 路由配置</td>
+            <td>routes 数组、动态路由 <code>:id</code>、Hash/History 模式、<code>beforeEach</code> 全局守卫</td>
+        </tr>
+        <tr>
+            <td class="review">Vuex Store 创建</td>
+            <td><code>Vue.use(Vuex)</code> → <code>new Vuex.Store({...})</code> → <code>export default store</code></td>
+        </tr>
+        <tr>
+            <td class="review">Element UI 引入</td>
+            <td>npm 方式：<code>import ElementUI from 'element-ui'</code> +
+                <code>import 'element-ui/lib/theme-chalk/index.css'</code> + <code>Vue.use(ElementUI)</code></td>
+        </tr>
+        <tr>
+            <td class="review">Vue 组件规范</td>
+            <td>data 必须用函数返回（组件复用问题），Vuex Store 的 state 用普通对象</td>
+        </tr>
+        <tr>
+            <td class="review">Hash vs History 模式</td>
+            <td>History 模式 URL 干净无 #，开发环境 Vite 内置 fallback，部署时需 Nginx 配置</td>
+        </tr>
+    </table>
+
+    <h2>3. 今日踩坑记录</h2>
+
+    <div class="pit">
+        <strong>坑 1：<code>npm run lint</code> 报 CR 错误</strong><br>
+        原因：Windows 换行符 <code>CRLF</code> 和 ESLint 默认期望的 <code>LF</code> 不兼容。<br>
+        解决：在 <code>.eslintrc.cjs</code> 中添加 <code>'linebreak-style': 'off'</code> 关闭换行符检查。
+    </div>
+
+    <div class="pit">
+        <strong>坑 2：路由表 <code>component</code> 写成字符串</strong><br>
+        错误写法：<code>component: "HomeView"</code><br>
+        正确写法：<code>component: HomeView</code>（用 import 导入的变量，不加引号）
+    </div>
+
+    <div class="pit">
+        <strong>坑 3：所有路由的 <code>name</code> 都写成了 <code>"home"</code></strong><br>
+        每个路由的 <code>name</code> 必须唯一，否则 Vue Router 无法区分。
+    </div>
+
+    <div class="pit">
+        <strong>坑 4：路由表变量名不一致</strong><br>
+        错误写法：<code>const rules = [...]</code>，下面用 <code>routes</code>。<br>
+        正确写法：变量名和引用处保持一致。
+    </div>
+
+    <div class="pit">
+        <strong>坑 5：创建 Store 漏了 <code>new</code> 关键字</strong><br>
+        错误写法：<code>const store = Vuex.Store({...})</code><br>
+        正确写法：<code>const store = new Vuex.Store({...})</code>
+    </div>
+
+    <div class="pit">
+        <strong>坑 6：<code>import Vue from 'vue'</code> 写成小写 <code>import vue from 'vue'</code></strong><br>
+        JavaScript 严格区分大小写，导入的变量名必须和使用的变量名一致。
+    </div>
+
+    <div class="pit">
+        <strong>坑 7：占位组件只写了 HTML 片段，缺少 <code>&lt;template&gt;</code> 和 <code>&lt;script&gt;</code> 外壳</strong><br>
+        .vue 文件必须有完整的 <code>&lt;template&gt;</code> + <code>&lt;script&gt;</code> + <code>&lt;style&gt;</code> 结构，否则
+        Vite 编译器无法识别。
+    </div>
+
+    <h2>4. 当前项目文件结构</h2>
+    <pre><code>video-site/
+├── index.html                 # 入口 HTML
+├── package.json               # 项目依赖和脚本
+├── vite.config.js             # Vite 配置
+├── .eslintrc.cjs              # ESLint 配置（缩进 4 空格）
+├── .prettierrc.json           # Prettier 配置
+├── public/
+│   └── data/
+│       └── videos.json        # 视频数据（已准备）
+└── src/
+    ├── main.js                # 入口文件 ✅
+    ├── App.vue                # 根组件 ✅
+    ├── router/
+    │   └── index.js           # 路由配置 ✅
+    ├── store/
+    │   └── index.js           # Vuex Store ✅
+    ├── views/
+    │   ├── HomeView.vue       # 首页 ✅
+    │   ├── VideoView.vue      # 播放页 ✅
+    │   ├── LoginView.vue      # 登录页 ✅
+    │   └── UserView.vue       # 个人中心 ✅
+    └── components/            # 可复用组件（待创建）
+</code></pre>
+
+    <h2>5. 明日计划</h2>
+    <ol>
+        <li>创建 <code>NavBar.vue</code> 导航栏组件（Element UI Menu 实现）</li>
+        <li>完善首页 <code>HomeView.vue</code>（视频列表 + 分类筛选 + 搜索）</li>
+        <li>创建 <code>VideoCard.vue</code> 视频卡片组件</li>
+    </ol>
+
+</body>
+
+</html>

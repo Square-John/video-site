@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VideoView 播放页 - 完整开发指导</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            max-width: 960px;
+            margin: 40px auto;
+            padding: 0 20px;
+            line-height: 1.7;
+            color: #2c3e50;
+        }
+
+        h1 {
+            border-bottom: 2px solid #42b983;
+            padding-bottom: 10px;
+        }
+
+        h2 {
+            border-left: 4px solid #42b983;
+            padding-left: 10px;
+            margin-top: 40px;
+        }
+
+        h3 {
+            margin-top: 30px;
+            color: #34495e;
+        }
+
+        h4 {
+            margin-top: 20px;
+            color: #555;
+        }
+
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            margin: 15px 0;
+        }
+
+        th,
+        td {
+            border: 1px solid #ddd;
+            padding: 8px 12px;
+            text-align: left;
+        }
+
+        th {
+            background: #f2f2f2;
+        }
+
+        code {
+            background: #f4f4f4;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.95em;
+        }
+
+        pre {
+            background: #2d2d2d;
+            color: #f8f8f2;
+            padding: 15px;
+            border-radius: 8px;
+            overflow-x: auto;
+        }
+
+        pre code {
+            background: transparent;
+            padding: 0;
+            color: inherit;
+        }
+
+        .step {
+            background: #e8f5e9;
+            border-left: 4px solid #42b983;
+            padding: 10px 15px;
+            margin: 15px 0;
+            border-radius: 4px;
+        }
+
+        .step::before {
+            content: '📝 步骤：';
+            font-weight: bold;
+        }
+
+        .warning {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 10px 15px;
+            margin: 10px 0;
+            border-radius: 4px;
+        }
+
+        .warning::before {
+            content: '⚠️ 注意：';
+            font-weight: bold;
+        }
+
+        .qa {
+            background: #d1ecf1;
+            border-left: 4px solid #17a2b8;
+            padding: 10px 15px;
+            margin: 10px 0;
+            border-radius: 4px;
+        }
+
+        .qa::before {
+            content: '❓ 答疑：';
+            font-weight: bold;
+        }
+
+        .note {
+            background: #f0f7ff;
+            border-left: 4px solid #3498db;
+            padding: 10px 15px;
+            margin: 10px 0;
+            border-radius: 4px;
+        }
+
+        .note::before {
+            content: '💡 提示：';
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>VideoView 播放页 - 完整开发指导</h1>
+
+    <blockquote>
+        本文档详细记录了 <code>VideoView.vue</code> 播放页的完整开发过程，包括功能分析、步骤拆解、逐行代码讲解、样式详解、答疑解惑和注意事项。
+    </blockquote>
+
+    <h2>一、页面功能介绍</h2>
+    <p><code>VideoView.vue</code> 是视频播放页。用户在首页点击某个视频卡片后，跳转到此页面，URL 格式为 <code>/video/:id</code>（例如
+        <code>/video/3</code>）。
+    </p>
+    <p>这个页面需要完成以下功能：</p>
+    <ol>
+        <li><strong>获取路由参数</strong>：从 URL 中读取视频的 ID。</li>
+        <li><strong>查找视频数据</strong>：根据 ID 从 <code>videos.json</code> 中找到对应的视频对象。</li>
+        <li><strong>播放视频</strong>：用 HTML5 的 <code>&lt;video&gt;</code> 标签播放视频。</li>
+        <li><strong>展示视频信息</strong>：显示视频标题、播放次数、时长、分类、简介。</li>
+        <li><strong>异常处理</strong>：访问不存在的视频 ID 时自动跳回首页。</li>
+    </ol>
+
+    <h2>二、实现步骤（自然语言 + 知识点）</h2>
+
+    <div class="step"><strong>步骤 1：定义组件的基本骨架</strong><br>
+        创建 <code>.vue</code>
+        文件的基本结构（<code>&lt;template&gt;</code>、<code>&lt;script&gt;</code>、<code>&lt;style&gt;</code>）。<br>
+        <strong>涉及知识点</strong>：<code>.vue</code> 文件规范——每个 <code>.vue</code> 文件必须包含这三部分。
+    </div>
+
+    <div class="step"><strong>步骤 2：定义数据</strong><br>
+        在 <code>data()</code> 中定义 <code>video</code> 变量，初始值为 <code>null</code>。数据加载成功后变为视频对象。<br>
+        <strong>涉及知识点</strong>：<code>data()</code> 函数、<code>null</code> 初始值、配合 <code>v-if</code> 控制渲染时机。
+    </div>
+
+    <div class="step"><strong>步骤 3：在 mounted 钩子中获取数据</strong><br>
+        组件挂载后自动调用 <code>fetchVideo</code> 方法。<br>
+        <strong>涉及知识点</strong>：<code>mounted</code> 生命周期钩子。
+    </div>
+
+    <div class="step"><strong>步骤 4：从路由参数中获取视频 ID</strong><br>
+        通过 <code>this.$route.params.id</code> 获取 URL 中的视频 ID。<br>
+        <strong>涉及知识点</strong>：<code>$route.params</code>、动态路由参数、<code>Number()</code> 类型转换。
+    </div>
+
+    <div class="step"><strong>步骤 5：用 Axios 请求数据并查找匹配的视频</strong><br>
+        请求 <code>/data/videos.json</code>，用 <code>find</code> 方法找到 ID 匹配的视频。<br>
+        <strong>涉及知识点</strong>：<code>axios.get()</code>、Promise <code>.then()</code>、<code>Array.find()</code>、严格相等
+        <code>===</code>。
+    </div>
+
+    <div class="step"><strong>步骤 6：处理找到和找不到的情况</strong><br>
+        找到了 → 存入 <code>this.video</code>，模板自动渲染。找不到 → 用 <code>$router.replace('/')</code> 跳回首页。<br>
+        <strong>涉及知识点</strong>：响应式数据更新、<code>$router.replace()</code>。
+    </div>
+
+    <div class="step"><strong>步骤 7：写模板——视频播放器</strong><br>
+        用 HTML5 原生 <code>&lt;video&gt;</code> 标签播放视频。<br>
+        <strong>涉及知识点</strong>：<code>&lt;video&gt;</code> 标签、<code>:src</code>
+        动态绑定、<code>controls</code>、<code>v-if</code> 条件渲染。
+    </div>
+
+    <div class="step"><strong>步骤 8：写模板——视频信息</strong><br>
+        显示视频标题、播放次数、时长、分类、简介。<br>
+        <strong>涉及知识点</strong>：<code>{{ }}</code> 文本插值。
+    </div>
+
+    <div class="step"><strong>步骤 9：写样式</strong><br>
+        给播放器、标题、元信息、简介添加样式。<br>
+        <strong>涉及知识点</strong>：<code>max-width</code> + <code>margin: 0 auto</code> 居中、<code>display: flex</code>
+        横向布局、<code>gap</code> 间距、<code>aspect-ratio</code> 宽高比、<code>object-fit</code> 视频填充。
+    </div>
+
+    <h2>三、分步骤代码 + 逐行详解</h2>
+
+    <h3>步骤 1：定义组件的基本骨架</h3>
+    <p><strong>说明</strong>：在 <code>src/views/VideoView.vue</code> 中先写出 <code>.vue</code> 文件的外壳。每个 <code>.vue</code>
+        文件必须包含 <code>&lt;template&gt;</code>、<code>&lt;script&gt;</code>、<code>&lt;style&gt;</code> 三部分。目前先写空壳，后续步骤逐步填充。
+    </p>
+
+    <h4>1.1 模板骨架</h4>
+    <pre><code>&lt;template&gt;
+  &lt;!-- 模板暂时为空，后续步骤填充 --&gt;
+&lt;/template&gt;</code></pre>
+    <table>
+        <tr>
+            <th>代码</th>
+            <th>说明</th>
+        </tr>
+        <tr>
+            <td><code>&lt;template&gt;</code></td>
+            <td>模板标签，里面写 HTML 结构</td>
+        </tr>
+        <tr>
+            <td><code>&lt;!-- ... --&gt;</code></td>
+            <td>HTML 注释，说明模板暂时为空</td>
+        </tr>
+    </table>
+
+    <h4>1.2 脚本骨架</h4>
+    <pre><code>&lt;script&gt;
+export default {
+  // 组件名，用于调试和递归组件
+  name: 'VideoView',
+}
+&lt;/script&gt;</code></pre>
+    <table>
+        <tr>
+            <th>代码</th>
+            <th>说明</th>
+        </tr>
+        <tr>
+            <td><code>&lt;script&gt;</code></td>
+            <td>脚本标签，里面写 JS 逻辑</td>
+        </tr>
+        <tr>
+            <td><code>export default { ... }</code></td>
+            <td>导出组件对象，Vue 编译器需要它来识别组件</td>
+        </tr>
+        <tr>
+            <td><code>name: 'VideoView'</code></td>
+            <td>组件名，用于 Vue Devtools 调试和递归组件</td>
+        </tr>
+    </table>
+
+    <h4>1.3 样式骨架</h4>
+    <pre><code>&lt;style scoped&gt;
+/* 样式暂时为空，后续步骤填充 */
+&lt;/style&gt;</code></pre>
+    <table>
+        <tr>
+            <th>代码</th>
+            <th>说明</th>
+        </tr>
+        <tr>
+            <td><code>&lt;style scoped&gt;</code></td>
+            <td>样式标签，<code>scoped</code> 表示样式只对这个组件生效</td>
+        </tr>
+        <tr>
+            <td><code>/* ... */</code></td>
+            <td>CSS 注释，说明样式暂时为空</td>
+        </tr>
+    </table>
+
+    <h3>步骤 2：定义数据</h3>
+    <p><strong>说明</strong>：在 <code>export default</code> 中添加 <code>data()</code> 函数，定义 <code>video</code> 变量，初始值为
+        <code>null</code>。
+    </p>
+
+    <pre><code>&lt;script&gt;
+export default {
+  name: 'VideoView',
+
+  // data() 必须用函数返回对象
+  data() {
+    return {
+      // video：存储当前加载的视频对象
+      // 初始值为 null（表示"还没有数据"）
+      // 找到视频后赋值为视频对象，模板用 v-if="video" 控制渲染
+      video: null,
+    }
+  },
+}
+&lt;/script&gt;</code></pre>
+    <table>
+        <tr>
+            <th>代码</th>
+            <th>说明</th>
+        </tr>
+        <tr>
+            <td><code>data() { return { ... } }</code></td>
+            <td>Vue 组件的 data 必须用函数返回对象。函数返回新对象，保证每个组件实例的数据独立</td>
+        </tr>
+        <tr>
+            <td><code>video: null</code></td>
+            <td>存储当前视频对象。初始 <code>null</code> 表示"还没有数据"，数据加载后变为视频对象。配合 <code>v-if</code> 控制渲染</td>
+        </tr>
+    </table>
+
+    <h3>步骤 3：在 mounted 钩子中调用获取数据方法</h3>
+    <p><strong>说明</strong>：在 <code>export default</code> 中添加 <code>mounted</code> 钩子，组件挂载到 DOM 后自动调用
+        <code>fetchVideo</code> 方法。
+    </p>
+
+    <pre><code>&lt;script&gt;
+export default {
+  name: 'VideoView',
+
+  data() {
+    return {
+      video: null,
+    }
+  },
+
+  // mounted：Vue 生命周期钩子
+  // 组件被挂载到 DOM 后自动执行
+  // 此时可以安全地发起数据请求
+  mounted() {
+    // 调用方法，开始获取视频数据
+    this.fetchVideo()
+  },
+}
+&lt;/script&gt;</code></pre>
+    <table>
+        <tr>
+            <th>代码</th>
+            <th>说明</th>
+        </tr>
+        <tr>
+            <td><code>mounted() { ... }</code></td>
+            <td>Vue 生命周期钩子，组件挂载后自动执行。此时 DOM 已就绪，可以安全发起数据请求</td>
+        </tr>
+        <tr>
+            <td><code>this.fetchVideo()</code></td>
+            <td>调用 <code>methods</code> 中定义的 <code>fetchVideo</code> 方法，开始获取视频数据</td>
+        </tr>
+    </table>
+
+    <h3>步骤 4：定义获取数据的方法（fetchVideo）</h3>
+    <p><strong>说明</strong>：在 <code>methods</code> 中定义 <code>fetchVideo</code> 方法。这个方法做四件事：① 从路由获取视频 ID；② 请求 JSON 数据；③
+        查找匹配的视频；④ 根据结果更新数据或跳转。</p>
+
+    <h4>4.1 从路由参数中获取视频 ID</h4>
+    <pre><code>&lt;script&gt;
+export default {
+  // ... name、data、mounted 保持不变
+
+  methods: {
+    fetchVideo() {
+      // 1. 从路由参数中获取视频 ID
+      //    this.$route.params.id 对应路由 /video/:id 中的 :id
+      //    params 中的值都是字符串，用 Number() 转为数字
+      const videoId = Number(this.$route.params.id)
+    },
+  },
+}
+&lt;/script&gt;</code></pre>
+    <table>
+        <tr>
+            <th>代码</th>
+            <th>说明</th>
+        </tr>
+        <tr>
+            <td><code>methods: { ... }</code></td>
+            <td>定义组件的方法</td>
+        </tr>
+        <tr>
+            <td><code>fetchVideo() { ... }</code></td>
+            <td>自定义方法，获取视频数据</td>
+        </tr>
+        <tr>
+            <td><code>this.$route.params.id</code></td>
+            <td>获取当前路由的动态参数 <code>:id</code>。例如 URL 为 <code>/video/3</code>，则值为 <code>"3"</code>（字符串）</td>
+        </tr>
+        <tr>
+            <td><code>Number(...)</code></td>
+            <td>将字符串转为数字。因为 JSON 中的 <code>id</code> 是数字类型，类型不一致会导致 <code>===</code> 永远为 <code>false</code></td>
+        </tr>
+    </table>
+
+    <div class="warning">
+        <strong>重要</strong>：<code>$route.params</code> 中的所有值都是<strong>字符串</strong>。如果你需要和数字比较，必须用 <code>Number()</code>
+        转换类型。例如 <code>"3" === 3</code> 的结果是 <code>false</code>，因为类型不同。
+    </div>
+
+    <h4>4.2 用 Axios 请求 JSON 数据并查找匹配的视频</h4>
+
+    <pre><code>&lt;script&gt;
+// 在 &lt;script&gt; 最顶部引入 Axios
+import axios from 'axios'
+
+export default {
+  // ...
+  methods: {
+    fetchVideo() {
+      const videoId = Number(this.$route.params.id)
+
+      // 2. 请求 videos.json，获取所有视频数据
+      axios.get('/data/videos.json')
+        .then((response) => {
+          // 3. find 方法遍历数组，返回第一个 id 匹配的视频对象
+          const found = response.data.find(item => item.id === videoId)
+        })
+        .catch((error) => {
+          console.error('获取视频数据失败：', error)
+        })
+    },
+  },
+}
+&lt;/script&gt;</code></pre>
+
+    <table>
+        <tr>
+            <th>代码</th>
+            <th>说明</th>
+        </tr>
+        <tr>
+            <td><code>import axios from 'axios'</code></td>
+            <td>引入 Axios，写在 <code>&lt;script&gt;</code> 最顶部</td>
+        </tr>
+        <tr>
+            <td><code>axios.get('/data/videos.json')</code></td>
+            <td>发起 GET 请求。Vite 会自动把 <code>/data/</code> 映射到 <code>public/data/</code> 目录</td>
+        </tr>
+        <tr>
+            <td><code>.then((response) => { ... })</code></td>
+            <td>请求成功后的回调函数。参数 <code>response</code> 包含服务器返回的所有信息，<code>response.data</code> 是 JSON 数组</td>
+        </tr>
+        <tr>
+            <td><code>response.data.find(...)</code></td>
+            <td>数组的 <code>find</code> 方法，返回<strong>第一个</strong>满足条件的元素。如果找不到，返回 <code>undefined</code></td>
+        </tr>
+        <tr>
+            <td><code>item => item.id === videoId</code></td>
+            <td>箭头函数，判断视频的 id 是否等于路由参数中的 id</td>
+        </tr>
+        <tr>
+            <td><code>.catch((error) => { ... })</code></td>
+            <td>请求失败后的回调函数。用于处理网络错误、文件不存在等异常</td>
+        </tr>
+    </table>
+
+    <h4>4.3 处理找到和找不到的情况</h4>
+    <pre><code>&lt;script&gt;
+export default {
+  // ...
+  methods: {
+    fetchVideo() {
+      const videoId = Number(this.$route.params.id)
+
+      axios.get('/data/videos.json')
+        .then((response) => {
+          const found = response.data.find(item => item.id === videoId)
+          
+          if (found) {
+            // 找到了：把视频对象存入 this.video
+            this.video = found
+          } else {
+            // 没找到（用户访问了不存在的视频 ID）
+            this.$router.replace('/')
+          }
+        })
+        .catch((error) => {
+          console.error('获取视频数据失败：', error)
+        })
+    },
+  },
+}
+&lt;/script&gt;</code></pre>
+    <table>
+        <tr>
+            <th>代码</th>
+            <th>说明</th>
+        </tr>
+        <tr>
+            <td><code>if (found) { ... }</code></td>
+            <td>判断是否找到了匹配的视频。如果找到了，<code>found</code> 是视频对象（truthy）；找不到，<code>found</code> 是
+                <code>undefined</code>（falsy）
+            </td>
+        </tr>
+        <tr>
+            <td><code>this.video = found</code></td>
+            <td>把找到的视频对象存入 data 中的 <code>video</code>。因为是响应式数据，模板会自动重新渲染</td>
+        </tr>
+        <tr>
+            <td><code>this.$router.replace('/')</code></td>
+            <td>跳转到首页，且不留下历史记录。用户不能回退到无效的视频页</td>
+        </tr>
+    </table>
+
+    <h3>步骤 5：写模板——视频播放器</h3>
+    <p><strong>说明</strong>：在 <code>&lt;template&gt;</code> 中写视频播放器的 HTML 结构。用 <code>v-if="video"</code> 控制渲染时机，用 HTML5
+        原生 <code>&lt;video&gt;</code> 标签播放视频。</p>
+
+    <h4>5.1 添加页面根元素和条件渲染</h4>
+    <pre><code>&lt;template&gt;
+  &lt;!--
+    v-if="video"：只有当 video 有值时才渲染
+    初始 video 为 null，条件为 false，页面空白
+    数据加载后 video 变成对象，条件为 true，页面显示
+    这是为了防止在数据加载前访问 video.title 等属性而报错
+  --&gt;
+  &lt;div class="video-page" v-if="video"&gt;
+    &lt;!-- 后续步骤在这里添加播放器和视频信息 --&gt;
+  &lt;/div&gt;
+&lt;/template&gt;</code></pre>
+    <table>
+        <tr>
+            <th>代码</th>
+            <th>说明</th>
+        </tr>
+        <tr>
+            <td><code>v-if="video"</code></td>
+            <td>只有当 <code>video</code> 有值时才渲染。初始 <code>null</code> 不渲染，数据加载后变为对象才渲染。防止访问 <code>null</code> 的属性导致报错</td>
+        </tr>
+        <tr>
+            <td><code>class="video-page"</code></td>
+            <td>页面根元素的样式类名，用于控制页面居中和最大宽度</td>
+        </tr>
+    </table>
+
+    <h4>5.2 添加视频播放器</h4>
+    <pre><code>&lt;template&gt;
+  &lt;div class="video-page" v-if="video"&gt;
+    &lt;!-- 播放器外层容器：提供黑色背景和圆角 --&gt;
+    &lt;div class="player-wrapper"&gt;
+      &lt;!--
+        HTML5 原生视频播放器
+        :src="video.url"：动态绑定视频地址，值来自 data.video.url
+        controls：显示浏览器默认控制条（播放/暂停/进度条/音量/全屏）
+        标签内部的文字：当浏览器不支持 <video> 标签时显示
+      --&gt;
+      &lt;video
+        :src="video.url"
+        controls
+        class="video-player"
+      &gt;
+        您的浏览器不支持视频播放
+      &lt;/video&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+&lt;/template&gt;</code></pre>
+    <table>
+        <tr>
+            <th>代码</th>
+            <th>说明</th>
+        </tr>
+        <tr>
+            <td><code>&lt;div class="player-wrapper"&gt;</code></td>
+            <td>播放器外层容器，提供黑色背景、圆角和 16:9 宽高比</td>
+        </tr>
+        <tr>
+            <td><code>&lt;video&gt;</code></td>
+            <td>HTML5 原生视频标签</td>
+        </tr>
+        <tr>
+            <td><code>:src="video.url"</code></td>
+            <td>动态绑定视频地址，来自 <code>data.video.url</code></td>
+        </tr>
+        <tr>
+            <td><code>controls</code></td>
+            <td>显示浏览器默认控制条（播放/暂停/进度条/音量/全屏）</td>
+        </tr>
+        <tr>
+            <td><code>class="video-player"</code></td>
+            <td>播放器的样式类名，用于控制尺寸和填充方式</td>
+        </tr>
+        <tr>
+            <td><code>您的浏览器不支持视频播放</code></td>
+            <td>当浏览器不支持 <code>&lt;video&gt;</code> 标签时显示这段文字（极少数老浏览器）</td>
+        </tr>
+    </table>
+
+    <h3>步骤 6：写模板——视频信息</h3>
+    <p><strong>说明</strong>：在播放器下方添加视频信息区域，显示标题、播放次数、时长、分类、简介。<strong>注意：视频信息区域必须放在 <code>player-wrapper</code>
+            外面</strong>，否则会被 <code>overflow: hidden</code> 裁剪。</p>
+
+    <pre><code>&lt;template&gt;
+  &lt;div class="video-page" v-if="video"&gt;
+    &lt;div class="player-wrapper"&gt;
+      &lt;video :src="video.url" controls class="video-player"&gt;&lt;/video&gt;
+    &lt;/div&gt;
+
+    &lt;!-- 视频信息区域：在 player-wrapper 外面，不会被裁剪 --&gt;
+    &lt;div class="video-info"&gt;
+      &lt;h1 class="video-title"&gt;{{ video.title }}&lt;/h1&gt;
+
+      &lt;div class="video-meta-info"&gt;
+        &lt;span&gt;{{ video.views }} 次播放&lt;/span&gt;
+        &lt;span&gt;{{ video.duration }}&lt;/span&gt;
+        &lt;span&gt;{{ video.category }}&lt;/span&gt;
+      &lt;/div&gt;
+
+      &lt;p class="video-desc"&gt;{{ video.description }}&lt;/p&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+&lt;/template&gt;</code></pre>
+    <table>
+        <tr>
+            <th>代码</th>
+            <th>说明</th>
+        </tr>
+        <tr>
+            <td><code>&lt;div class="video-info"&gt;</code></td>
+            <td>视频信息区域容器，和播放器是兄弟元素</td>
+        </tr>
+        <tr>
+            <td><code>{{ video.title }}</code></td>
+            <td>视频标题，数据来自 <code>data.video.title</code></td>
+        </tr>
+        <tr>
+            <td><code>{{ video.views }} 次播放</code></td>
+            <td>播放次数</td>
+        </tr>
+        <tr>
+            <td><code>{{ video.duration }}</code></td>
+            <td>视频时长</td>
+        </tr>
+        <tr>
+            <td><code>{{ video.category }}</code></td>
+            <td>视频分类</td>
+        </tr>
+        <tr>
+            <td><code>{{ video.description }}</code></td>
+            <td>视频简介</td>
+        </tr>
+    </table>
+
+    <h3>步骤 7：写样式</h3>
+    <p><strong>说明</strong>：给页面容器、播放器、标题、元信息、简介添加样式。每一条属性都有注释说明。</p>
+
+    <h4>7.1 页面整体容器样式</h4>
+    <pre><code>.video-page {
+  max-width: 1200px;   /* 最大宽度 1200px，宽屏上内容不会无限拉宽 */
+  margin: 0 auto;      /* 上下 0，左右 auto → 自动水平居中 */
+  padding: 20px;       /* 内边距 20px，让内容不贴浏览器边缘 */
+}</code></pre>
+    <table>
+        <tr>
+            <th>属性</th>
+            <th>作用</th>
+            <th>注意点</th>
+        </tr>
+        <tr>
+            <td><code>max-width: 1200px</code></td>
+            <td>限制最大宽度，大屏幕上内容保持舒适阅读宽度</td>
+            <td>不影响小屏幕适配</td>
+        </tr>
+        <tr>
+            <td><code>margin: 0 auto</code></td>
+            <td>水平居中</td>
+            <td>必须配合宽度限制才生效</td>
+        </tr>
+        <tr>
+            <td><code>padding: 20px</code></td>
+            <td>内边距，让内容不贴浏览器边缘</td>
+            <td>—</td>
+        </tr>
+    </table>
+
+    <h4>7.2 播放器外层容器样式</h4>
+    <pre><code>.player-wrapper {
+  width: 100%;           /* 宽度占满父容器 */
+  background: #000;      /* 黑色背景，和视频融为一体，未加载时显示黑色 */
+  border-radius: 8px;    /* 圆角 8px，视觉效果更柔和 */
+  overflow: hidden;      /* 超出圆角的内容被裁剪掉 */
+  aspect-ratio: 16 / 9;  /* 强制 16:9 宽高比，高度自动计算 */
+}</code></pre>
+    <table>
+        <tr>
+            <th>属性</th>
+            <th>作用</th>
+            <th>注意点</th>
+        </tr>
+        <tr>
+            <td><code>width: 100%</code></td>
+            <td>占满父容器宽度</td>
+            <td>—</td>
+        </tr>
+        <tr>
+            <td><code>background: #000</code></td>
+            <td>黑色背景，视频加载前或比例不同时不会露出白色</td>
+            <td>视觉上让播放器区域更专业</td>
+        </tr>
+        <tr>
+            <td><code>border-radius: 8px</code></td>
+            <td>圆角，和视频卡片风格统一</td>
+            <td>—</td>
+        </tr>
+        <tr>
+            <td><code>overflow: hidden</code></td>
+            <td>裁剪超出圆角的内容</td>
+            <td>如果视频本身有尖角，会被切掉</td>
+        </tr>
+        <tr>
+            <td><code>aspect-ratio: 16 / 9</code></td>
+            <td>强制容器保持 16:9 的宽高比</td>
+            <td>必须放在外层容器上，不能放在 <code>&lt;video&gt;</code> 标签上</td>
+        </tr>
+    </table>
+
+    <div class="warning">
+        <strong>关键</strong>：<code>aspect-ratio</code> 控制的是<strong>容器</strong>的宽高比，必须放在 <code>.player-wrapper</code>
+        上。如果放在 <code>.video-player</code>（video 标签）上，外层容器不会受其影响，无法撑起 16:9 的空间。
+    </div>
+
+    <h4>7.3 video 播放器本身样式</h4>
+    <pre><code>.video-player {
+  width: 100%;           /* 宽度占满父容器 */
+  height: 100%;          /* 高度占满父容器 */
+  display: block;        /* 将 video 默认的 inline 改为 block，消除底部 3px 空隙 */
+  object-fit: cover;     /* 保持视频比例，裁剪多余部分以填满容器，不变形 */
+}</code></pre>
+    <table>
+        <tr>
+            <th>属性</th>
+            <th>作用</th>
+            <th>注意点</th>
+        </tr>
+        <tr>
+            <td><code>width: 100%; height: 100%</code></td>
+            <td>让 video 标签完全填满父容器</td>
+            <td>—</td>
+        </tr>
+        <tr>
+            <td><code>display: block</code></td>
+            <td>消除 <code>&lt;video&gt;</code> 标签默认行内元素的底部空隙</td>
+            <td>不加的话底部会有 3px 左右的白边</td>
+        </tr>
+        <tr>
+            <td><code>object-fit: cover</code></td>
+            <td>视频保持原比例，自动裁剪多余部分，填满容器，不会变形</td>
+            <td>和背景图片的 <code>background-size: cover</code> 类似</td>
+        </tr>
+    </table>
+
+    <h4>7.4 视频信息区域样式</h4>
+    <pre><code>.video-info {
+  margin-top: 20px;      /* 上方和播放器之间留 20px 间距 */
+}
+
+.video-title {
+  font-size: 22px;       /* 标题字号 22px，醒目突出 */
+  margin: 0 0 12px 0;    /* 上 0 右 0 下 12px 左 0，和下方元信息分隔 */
+}
+
+.video-meta-info {
+  display: flex;         /* Flex 布局，让三个 span 水平排列 */
+  gap: 20px;             /* 每个子元素之间间距 20px，不用单独设 margin */
+  color: #999;           /* 浅灰色文字，不抢标题的视觉权重 */
+  font-size: 13px;       /* 小字号 13px，比正文小 */
+  margin-bottom: 16px;   /* 下方和简介之间留 16px 间距 */
+}
+
+.video-desc {
+  font-size: 14px;          /* 正文字号 14px */
+  line-height: 1.8;         /* 行高 1.8 倍，多行文字更易读 */
+  color: #555;              /* 深灰色文字，比纯黑 #000 更柔和 */
+  background: #f9f9f9;      /* 浅灰色背景，让简介区域视觉上独立 */
+  padding: 15px;            /* 内边距 15px，文字不贴边 */
+  border-radius: 8px;       /* 圆角 8px，和其他元素风格统一 */
+}</code></pre>
+
+    <h2>四、完整代码</h2>
+    <p>以下是 <code>VideoView.vue</code> 的完整代码，包含模板、脚本和样式：</p>
+    <pre><code>&lt;template&gt;
+  &lt;div class="video-page" v-if="video"&gt;
+    &lt;div class="player-wrapper"&gt;
+      &lt;video :src="video.url" controls class="video-player"&gt;&lt;/video&gt;
+    &lt;/div&gt;
+
+    &lt;div class="video-info"&gt;
+      &lt;h1 class="video-title"&gt;{{ video.title }}&lt;/h1&gt;
+      &lt;div class="video-meta-info"&gt;
+        &lt;span&gt;{{ video.views }} 次播放&lt;/span&gt;
+        &lt;span&gt;{{ video.duration }}&lt;/span&gt;
+        &lt;span&gt;{{ video.category }}&lt;/span&gt;
+      &lt;/div&gt;
+      &lt;p class="video-desc"&gt;{{ video.description }}&lt;/p&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+&lt;/template&gt;
+
+&lt;script&gt;
+import axios from 'axios'
+
+export default {
+  name: 'VideoView',
+  data() {
+    return { video: null }
+  },
+  mounted() {
+    this.fetchVideo()
+  },
+  methods: {
+    fetchVideo() {
+      const videoId = Number(this.$route.params.id)
+      axios.get('/data/videos.json')
+        .then((response) => {
+          const found = response.data.find(item => item.id === videoId)
+          if (found) {
+            this.video = found
+          } else {
+            this.$router.replace('/')
+          }
+        })
+        .catch((error) => {
+          console.error('获取视频数据失败：', error)
+        })
+    },
+  },
+}
+&lt;/script&gt;
+
+&lt;style scoped&gt;
+.video-page {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 20px;
+}
+.player-wrapper {
+  width: 100%;
+  background: #000;
+  border-radius: 8px;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+}
+.video-player {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+.video-info {
+  margin-top: 20px;
+}
+.video-title {
+  font-size: 22px;
+  margin: 0 0 12px 0;
+}
+.video-meta-info {
+  display: flex;
+  gap: 20px;
+  color: #999;
+  font-size: 13px;
+  margin-bottom: 16px;
+}
+.video-desc {
+  font-size: 14px;
+  line-height: 1.8;
+  color: #555;
+  background: #f9f9f9;
+  padding: 15px;
+  border-radius: 8px;
+}
+&lt;/style&gt;</code></pre>
+
+    <h2>五、答疑解惑</h2>
+
+    <div class="qa">
+        <strong>Q1：为什么 <code>$route.params.id</code> 需要用 <code>Number()</code> 转换？</strong><br>
+        <strong>原因</strong>：Vue Router 的 <code>params</code> 中的所有值都是<strong>字符串</strong>类型。例如 URL 为
+        <code>/video/3</code>，<code>params.id</code> 是字符串 <code>"3"</code>。<br>
+        而 JSON 数据中的 <code>id</code> 是数字 <code>3</code>。<br>
+        在 JavaScript 中，<code>"3" === 3</code> 的结果是 <code>false</code>（类型不同，严格相等为 false）。<br>
+        所以需要用 <code>Number("3")</code> 转为数字 <code>3</code>，才能和 JSON 中的数字 ID 正确匹配。
+    </div>
+
+    <div class="qa">
+        <strong>Q2：为什么 <code>aspect-ratio</code> 要放在 <code>.player-wrapper</code> 上，不能放在 <code>.video-player</code>
+            上？</strong><br>
+        <strong>原因</strong>：<code>aspect-ratio</code> 是 CSS 属性，控制的是<strong>容器</strong>的宽高比。<br>
+        • 放在 <code>.player-wrapper</code>（外层 div）上 → 容器自动撑起 16:9 的空间，内部 video 填满即可。<br>
+        • 放在 <code>.video-player</code>（video 标签）上 → 只有 video 标签本身按 16:9 显示，外层 div 不受影响，高度可能为 0。<br>
+        <strong>类比</strong>：就像你买了一个 16:9 的相框（容器），然后把照片（视频）放进去。相框的比例是固定的，照片需要裁剪来适应。你不能通过改变照片的比例来改变相框的形状。
+    </div>
+
+    <div class="qa">
+        <strong>Q3：为什么视频信息区域要放在 <code>player-wrapper</code> 外面？</strong><br>
+        <strong>原因</strong>：<code>player-wrapper</code> 设置了 <code>aspect-ratio: 16/9</code>（固定高度）和
+        <code>overflow: hidden</code>（裁剪溢出内容）。<br>
+        如果把视频信息放在 <code>player-wrapper</code> 内部，信息区域会超出 16:9 的容器高度，被 <code>overflow: hidden</code> 裁剪掉，导致看不见。<br>
+        <strong>解决</strong>：将视频信息移到 <code>player-wrapper</code> 外部，成为兄弟元素。这样信息区域不受播放器容器的高度限制。
+    </div>
+
+    <div class="qa">
+        <strong>Q4：Google Cloud 的视频链接为什么无法访问？</strong><br>
+        <strong>原因</strong>：Google Cloud Storage 的公开示例视频链接已失效，返回 <code>AccessDenied</code> 错误。<br>
+        <strong>替代方案</strong>：<br>
+        • Archive.org 上的开源电影（Big Buck Bunny、Sintel、Tears of Steel、Elephant's Dream），长期稳定。<br>
+        • W3Schools 的测试视频（<code>mov_bbb.mp4</code>、<code>movie.mp4</code>），永久可用。<br>
+        • 这些链接托管在公共服务上，不会因为商业策略变化而失效。
+    </div>
+
+    <h2>六、注意事项总结</h2>
+
+    <div class="note">
+        <strong>路由参数类型转换</strong><br>
+        <code>$route.params</code> 中的所有值都是<strong>字符串</strong>。比较前需用 <code>Number()</code> 转为数字。
+    </div>
+
+    <div class="note">
+        <strong>CSS 类名一致性</strong><br>
+        模板中的 <code>class="xxx"</code> 和 CSS 中的 <code>.xxx</code> 必须完全一致，包括大小写、拼写、连字符。这是最容易出错且最难排查的问题。
+    </div>
+
+    <div class="note">
+        <strong><code>v-if</code> 防止空数据报错</strong><br>
+        依赖异步数据时，初始值用 <code>null</code>，外层加 <code>v-if="data"</code>，防止访问 <code>null</code> 的属性导致渲染错误。
+    </div>
+
+    <div class="note">
+        <strong><code>aspect-ratio</code> 放在容器上</strong><br>
+        想控制某个区域的宽高比，<code>aspect-ratio</code> 应设置在该区域的<strong>外层容器</strong>上，而不是内部的内容元素上。
+    </div>
+
+    <div class="note">
+        <strong>视频信息不要放在播放器容器内</strong><br>
+        如果外层容器设置了 <code>overflow: hidden</code> 和固定高度，内部超出高度的内容会被裁剪。
+    </div>
+
+    <div class="note">
+        <strong>外部资源链接的稳定性</strong><br>
+        优先选择 Archive.org、W3Schools 等长期稳定的公共服务。保留几个本地测试文件作为兜底。
+    </div>
+
+</body>
+
+</html>

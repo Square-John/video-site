@@ -1,0 +1,1686 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Day 4：功能串联 - 完整开发指导</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            max-width: 960px;
+            margin: 40px auto;
+            padding: 0 20px;
+            line-height: 1.7;
+            color: #2c3e50;
+        }
+
+        h1 {
+            border-bottom: 2px solid #42b983;
+            padding-bottom: 10px;
+        }
+
+        h2 {
+            border-left: 4px solid #42b983;
+            padding-left: 10px;
+            margin-top: 40px;
+        }
+
+        h3 {
+            margin-top: 30px;
+            color: #34495e;
+        }
+
+        h4 {
+            margin-top: 20px;
+            color: #555;
+        }
+
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            margin: 15px 0;
+        }
+
+        th,
+        td {
+            border: 1px solid #ddd;
+            padding: 8px 12px;
+            text-align: left;
+        }
+
+        th {
+            background: #f2f2f2;
+        }
+
+        code {
+            background: #f4f4f4;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.95em;
+        }
+
+        pre {
+            background: #2d2d2d;
+            color: #f8f8f2;
+            padding: 15px;
+            border-radius: 8px;
+            overflow-x: auto;
+        }
+
+        pre code {
+            background: transparent;
+            padding: 0;
+            color: inherit;
+        }
+
+        .step {
+            background: #e8f5e9;
+            border-left: 4px solid #42b983;
+            padding: 10px 15px;
+            margin: 15px 0;
+            border-radius: 4px;
+        }
+
+        .step::before {
+            content: '📝 步骤：';
+            font-weight: bold;
+        }
+
+        .warning {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 10px 15px;
+            margin: 10px 0;
+            border-radius: 4px;
+        }
+
+        .warning::before {
+            content: '⚠️ 注意：';
+            font-weight: bold;
+        }
+
+        .qa {
+            background: #d1ecf1;
+            border-left: 4px solid #17a2b8;
+            padding: 10px 15px;
+            margin: 10px 0;
+            border-radius: 4px;
+        }
+
+        .qa::before {
+            content: '❓ 答疑：';
+            font-weight: bold;
+        }
+
+        .note {
+            background: #f0f7ff;
+            border-left: 4px solid #3498db;
+            padding: 10px 15px;
+            margin: 10px 0;
+            border-radius: 4px;
+        }
+
+        .note::before {
+            content: '💡 提示：';
+            font-weight: bold;
+        }
+
+        .file-new {
+            color: #42b983;
+            font-weight: bold;
+        }
+
+        .file-edit {
+            color: #e67e22;
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>Day 4：功能串联 - 完整开发指导</h1>
+
+    <blockquote>
+        本文档详细记录了第四天项目开发的完整过程，包括 <code>video.js</code> 模块完善、<code>UserView.vue</code>
+        个人中心开发、播放页收藏和历史功能添加、导航栏登录状态完善。严格按照"功能介绍 → 实现步骤 → 分步骤代码+逐行详解 → 完整代码+关联串讲"的格式展开。
+    </blockquote>
+
+    <h2>任务一：完善 video.js 模块</h2>
+
+    <h3>一、功能介绍</h3>
+    <p><code>video.js</code> 是 Vuex 的<strong>视频模块</strong>，负责管理用户的收藏列表和播放历史。</p>
+    <p><strong>需要实现的功能</strong>：</p>
+    <ol>
+        <li><strong>收藏列表</strong>：用户点击收藏后，视频被加入列表。取消收藏后，从列表中移除。同一个视频不能重复收藏。</li>
+        <li><strong>播放历史</strong>：用户每次打开视频播放页时，自动记录到历史列表。最新的记录排在最前面。同一个视频如果多次打开，只保留最新的一条记录。历史记录最多保留 50 条。</li>
+        <li><strong>数据持久化</strong>：收藏列表和播放历史需要存入 <code>localStorage</code>。这样用户刷新页面后，数据不会丢失。</li>
+        <li><strong>判断是否已收藏</strong>：提供一个查询方法，传入视频 ID，返回该视频是否已在收藏列表中。</li>
+    </ol>
+
+    <h4>涉及的知识点</h4>
+    <table>
+        <tr>
+            <th>知识点</th>
+            <th>用在哪里</th>
+        </tr>
+        <tr>
+            <td><code>namespaced: true</code></td>
+            <td>开启模块命名空间，防止不同模块的 mutation/getter 重名</td>
+        </tr>
+        <tr>
+            <td><code>localStorage.getItem()</code></td>
+            <td>从浏览器本地存储读取数据</td>
+        </tr>
+        <tr>
+            <td><code>localStorage.setItem()</code></td>
+            <td>将数据存入浏览器本地存储</td>
+        </tr>
+        <tr>
+            <td><code>JSON.parse()</code></td>
+            <td>将 JSON 字符串转为 JavaScript 对象/数组</td>
+        </tr>
+        <tr>
+            <td><code>JSON.stringify()</code></td>
+            <td>将 JavaScript 对象/数组转为 JSON 字符串</td>
+        </tr>
+        <tr>
+            <td><code>Array.find()</code></td>
+            <td>查找数组中是否已存在某个元素</td>
+        </tr>
+        <tr>
+            <td><code>Array.filter()</code></td>
+            <td>过滤数组，返回符合条件的新数组</td>
+        </tr>
+        <tr>
+            <td><code>Array.unshift()</code></td>
+            <td>在数组最前面插入元素</td>
+        </tr>
+        <tr>
+            <td><code>Array.pop()</code></td>
+            <td>删除数组最后一个元素</td>
+        </tr>
+        <tr>
+            <td><code>Array.some()</code></td>
+            <td>检查数组中是否至少有一个元素满足条件</td>
+        </tr>
+        <tr>
+            <td>高阶函数</td>
+            <td>Getter 返回一个函数，接收参数进行动态判断</td>
+        </tr>
+    </table>
+
+    <h3>二、实现步骤（自然语言 + 知识点）</h3>
+
+    <div class="step"><strong>步骤 1：创建模块的基本骨架</strong><br>
+        在 <code>src/store/modules/video.js</code> 中写出模块的基本结构。必须包含 <code>namespaced: true</code>，否则后续访问这个模块的
+        state/getters/mutations 时无法正确匹配。<br>
+        <strong>涉及知识点</strong>：<code>namespaced: true</code>——开启命名空间，之后访问这个模块的所有内容都需要加上 <code>'video/'</code> 前缀。
+    </div>
+
+    <div class="step"><strong>步骤 2：定义 state（数据）</strong><br>
+        添加 <code>favorites</code>（收藏列表）和 <code>history</code>（播放历史）两个 state 字段。初始值不能直接写空数组
+        <code>[]</code>，因为这样刷新页面后数据就没了。需要先从 <code>localStorage</code> 中读取之前保存的数据。<br>
+        <strong>涉及知识点</strong>：<code>localStorage.getItem('key')</code>——从浏览器本地存储中读取指定 key 的值。如果 key 不存在，返回
+        <code>null</code>。<code>JSON.parse()</code>——将 JSON 字符串转为 JavaScript 数组。<code>|| '[]'</code>——逻辑或运算符。如果
+        <code>localStorage.getItem</code> 返回 <code>null</code>（falsy），则使用 <code>'[]'</code>（空数组的 JSON 字符串）作为默认值。
+    </div>
+
+    <div class="step"><strong>步骤 3：定义 mutations（修改数据的方法）</strong><br>
+        添加三个
+        Mutation：<code>ADD_FAVORITES</code>（添加收藏，防重复）、<code>REMOVE_FAVORITES</code>（取消收藏）、<code>ADD_HISTORY</code>（添加播放历史，去重+排序+限制数量）。每个
+        Mutation 修改 state 后都需要同步更新 <code>localStorage</code>。<br>
+        <strong>涉及知识点</strong>：<code>Array.find()</code>——查找数组中是否已存在相同 ID
+        的元素。<code>Array.filter()</code>——过滤数组，保留符合条件的元素。<code>Array.unshift()</code>——在数组最前面添加元素。<code>Array.pop()</code>——删除数组最后一个元素。<code>JSON.stringify()</code>——将
+        JavaScript 数组转为 JSON 字符串。
+    </div>
+
+    <div class="step"><strong>步骤 4：定义 getters（计算属性）</strong><br>
+        添加 <code>isFavorited</code> Getter。它是一个<strong>高阶函数</strong>——Getter 本身返回一个函数，这个函数接收视频 ID 作为参数，返回该视频是否已收藏。<br>
+        <strong>涉及知识点</strong>：高阶函数——函数返回函数。外层函数接收 <code>state</code>，内层函数接收
+        <code>id</code>。<code>Array.some()</code>——检查数组中是否至少有一个元素的 ID 匹配。
+    </div>
+
+    <div class="step"><strong>步骤 5：确认模块已注册</strong><br>
+        打开 <code>src/store/index.js</code>，确认 <code>video</code> 模块已经在 <code>modules</code> 对象中注册。<br>
+        <strong>涉及知识点</strong>：<code>modules: { user, video }</code>——在 Store 中注册模块。键名 <code>video</code> 就是模块名，和
+        <code>mapState('video', ...)</code> 中的 <code>'video'</code> 对应。
+    </div>
+
+    <h3>三、分步骤代码 + 逐行详解</h3>
+
+    <h4>步骤 1：创建模块的基本骨架</h4>
+    <p><strong>说明</strong>：在 <code>src/store/modules/video.js</code> 中写出模块的基本结构。必须包含 <code>namespaced: true</code>。</p>
+
+    <h5>1.1 模块骨架</h5>
+    <p><strong>在 <code>src/store/modules/video.js</code> 中编写</strong>：</p>
+
+    <pre><code>export default {
+  // namespaced: true 表示开启命名空间
+  // 之后访问这个模块的 state/getters/mutations 都需要加上 'video/' 前缀
+  namespaced: true,
+}</code></pre>
+
+    <table>
+        <tr>
+            <th>代码</th>
+            <th>说明</th>
+        </tr>
+        <tr>
+            <td><code>export default { ... }</code></td>
+            <td>导出模块对象，供 <code>store/index.js</code> 引入</td>
+        </tr>
+        <tr>
+            <td><code>namespaced: true</code></td>
+            <td>开启命名空间。之后访问这个模块的 state 需要用 <code>store.state.video.xxx</code>，访问 getters 需要用
+                <code>store.getters['video/xxx']</code></td>
+        </tr>
+    </table>
+
+    <h4>步骤 2：定义 state（数据）</h4>
+    <p><strong>说明</strong>：在模块中添加 <code>state</code> 对象。数据需要从 <code>localStorage</code> 恢复，保证刷新页面后不丢失。</p>
+
+    <h5>2.1 添加 state</h5>
+    <p><strong>在 <code>src/store/modules/video.js</code> 中，<code>namespaced</code> 下面添加</strong>：</p>
+
+    <pre><code>export default {
+  namespaced: true,
+
+  state: {
+    // 收藏列表：从 localStorage 恢复，保证刷新后不丢失
+    // localStorage 中存的是 JSON 字符串，需要用 JSON.parse 转为数组
+    // 如果是第一次访问（localStorage 中还没有数据），返回空数组 []
+    favorites: JSON.parse(localStorage.getItem('favorites') || '[]'),
+
+    // 播放历史列表：同样从 localStorage 恢复
+    history: JSON.parse(localStorage.getItem('history') || '[]'),
+  },
+}</code></pre>
+
+    <table>
+        <tr>
+            <th>代码</th>
+            <th>说明</th>
+        </tr>
+        <tr>
+            <td><code>state: { ... }</code></td>
+            <td>Vuex 的 state，存放模块的数据</td>
+        </tr>
+        <tr>
+            <td><code>favorites: JSON.parse(...)</code></td>
+            <td>定义收藏列表字段</td>
+        </tr>
+        <tr>
+            <td><code>localStorage.getItem('favorites')</code></td>
+            <td>从浏览器本地存储中读取 key 为 <code>'favorites'</code> 的数据。如果之前没有存过，返回 <code>null</code></td>
+        </tr>
+        <tr>
+            <td><code>\|\| '[]'</code></td>
+            <td>如果 <code>localStorage.getItem</code> 返回 <code>null</code>（第一次访问），则使用 <code>'[]'</code>（空数组的 JSON
+                字符串）作为默认值</td>
+        </tr>
+        <tr>
+            <td><code>JSON.parse(...)</code></td>
+            <td>将 JSON 字符串转为 JavaScript 数组。例如 <code>'[{"id":1}]'</code> → <code>[{id:1}]</code></td>
+        </tr>
+        <tr>
+            <td><code>history: JSON.parse(...)</code></td>
+            <td>定义播放历史字段，逻辑和 <code>favorites</code> 完全一样</td>
+        </tr>
+    </table>
+
+    <h4>步骤 3：定义 mutations（修改数据的方法）</h4>
+    <p><strong>说明</strong>：添加三个 Mutation。每个 Mutation 修改 state 后，都需要同步更新 <code>localStorage</code>。</p>
+
+    <h5>3.1 添加 ADD_FAVORITES Mutation</h5>
+    <p><strong>在 <code>state</code> 下面添加 <code>mutations</code>，并写入 <code>ADD_FAVORITES</code></strong>：</p>
+
+    <pre><code>export default {
+  namespaced: true,
+
+  state: {
+    favorites: JSON.parse(localStorage.getItem('favorites') || '[]'),
+    history: JSON.parse(localStorage.getItem('history') || '[]'),
+  },
+
+  mutations: {
+    // 添加收藏
+    ADD_FAVORITES(state, video) {
+      // 防止重复添加：检查列表中是否已存在相同 id 的视频
+      // Array.find() 返回第一个匹配的元素，找不到返回 undefined
+      if (!state.favorites.find(item => item.id === video.id)) {
+        // 不存在，才添加到收藏列表
+        state.favorites.unshift(video)
+        // 同步更新 localStorage，保证刷新后数据不丢失
+        localStorage.setItem('favorites', JSON.stringify(state.favorites))
+      }
+    },
+  },
+}</code></pre>
+
+    <table>
+        <tr>
+            <th>代码</th>
+            <th>说明</th>
+        </tr>
+        <tr>
+            <td><code>mutations: { ... }</code></td>
+            <td>定义 Mutation 的地方。Mutation 是唯一能修改 state 的方法</td>
+        </tr>
+        <tr>
+            <td><code>ADD_FAVORITES(state, video)</code></td>
+            <td>Mutation 函数。第一个参数 <code>state</code> 由 Vuex 自动传入。第二个参数 <code>video</code> 是调用时传入的视频对象</td>
+        </tr>
+        <tr>
+            <td><code>state.favorites.find(item => item.id === video.id)</code></td>
+            <td><code>find</code> 方法遍历收藏列表，查找是否有元素的 <code>id</code> 等于传入视频的 <code>id</code>。找到了返回那个元素，找不到返回
+                <code>undefined</code></td>
+        </tr>
+        <tr>
+            <td><code>if (!state.favorites.find(...))</code></td>
+            <td><code>!undefined</code> 为 <code>true</code>，表示没找到（还没收藏过），条件成立，执行添加</td>
+        </tr>
+        <tr>
+            <td><code>state.favorites.unshift(video)</code></td>
+            <td><code>unshift</code> 方法把视频对象添加到收藏列表最前面</td>
+        </tr>
+        <tr>
+            <td><code>localStorage.setItem('favorites', JSON.stringify(state.favorites))</code></td>
+            <td>同步更新 localStorage。<code>JSON.stringify</code> 把数组转成 JSON 字符串，因为 localStorage 只能存字符串</td>
+        </tr>
+    </table>
+
+    <h5>3.2 添加 REMOVE_FAVORITES Mutation</h5>
+    <p><strong>在 <code>ADD_FAVORITES</code> 下面继续添加</strong>：</p>
+
+    <pre><code>    // 取消收藏
+    REMOVE_FAVORITES(state, id) {
+      // filter 方法：返回一个新数组，只保留 id 不等于指定 id 的元素
+      // 被删除的视频就从列表中消失了
+      state.favorites = state.favorites.filter(item => item.id !== id)
+      // 同步更新 localStorage
+      localStorage.setItem('favorites', JSON.stringify(state.favorites))
+    },</code></pre>
+
+    <table>
+        <tr>
+            <th>代码</th>
+            <th>说明</th>
+        </tr>
+        <tr>
+            <td><code>REMOVE_FAVORITES(state, id)</code></td>
+            <td>接收要取消收藏的视频 <code>id</code>（数字）</td>
+        </tr>
+        <tr>
+            <td><code>state.favorites.filter(item => item.id !== id)</code></td>
+            <td><code>filter</code> 遍历收藏列表，保留所有 <code>id</code> <strong>不等于</strong>指定 <code>id</code> 的元素。等于的那个就被过滤掉了
+            </td>
+        </tr>
+        <tr>
+            <td><code>state.favorites = ...</code></td>
+            <td>把过滤后的新数组重新赋值给 <code>state.favorites</code></td>
+        </tr>
+        <tr>
+            <td><code>localStorage.setItem(...)</code></td>
+            <td>同步更新 localStorage</td>
+        </tr>
+    </table>
+
+    <h5>3.3 添加 ADD_HISTORY Mutation</h5>
+    <p><strong>在 <code>REMOVE_FAVORITES</code> 下面继续添加</strong>：</p>
+
+    <pre><code>    // 添加到播放历史
+    ADD_HISTORY(state, video) {
+      // 1. 如果这个视频已经在历史记录中，先移除旧记录
+      //    这样确保同一个视频不会在历史列表中出现多次
+      state.history = state.history.filter(item => item.id !== video.id)
+
+      // 2. 把新记录添加到数组最前面（最新的在最前面）
+      state.history.unshift(video)
+
+      // 3. 限制历史记录最多 50 条
+      //    如果超过 50 条，删除最后一条（最旧的）
+      if (state.history.length > 50) {
+        state.history.pop()
+      }
+
+      // 4. 同步更新 localStorage
+      localStorage.setItem('history', JSON.stringify(state.history))
+    },</code></pre>
+
+    <table>
+        <tr>
+            <th>代码</th>
+            <th>说明</th>
+        </tr>
+        <tr>
+            <td><code>ADD_HISTORY(state, video)</code></td>
+            <td>接收要添加的视频对象</td>
+        </tr>
+        <tr>
+            <td><code>state.history.filter(item => item.id !== video.id)</code></td>
+            <td>先过滤掉旧记录。如果用户之前打开过这个视频，它已经在历史列表中。先把它移除，后面再重新添加到最前面</td>
+        </tr>
+        <tr>
+            <td><code>state.history.unshift(video)</code></td>
+            <td><code>unshift</code> 把新元素添加到数组<strong>最前面</strong>，让最新的记录排在最上面</td>
+        </tr>
+        <tr>
+            <td><code>if (state.history.length > 50) { state.history.pop() }</code></td>
+            <td>如果历史记录超过 50 条，<code>pop()</code> 删除最后一条（最旧的记录）</td>
+        </tr>
+        <tr>
+            <td><code>localStorage.setItem('history', JSON.stringify(state.history))</code></td>
+            <td>同步更新 localStorage</td>
+        </tr>
+    </table>
+
+    <h4>步骤 4：定义 getters（计算属性）</h4>
+    <p><strong>说明</strong>：添加 <code>isFavorited</code> Getter。它返回一个函数，接收视频 ID 作为参数，判断该视频是否已收藏。</p>
+
+    <h5>4.1 添加 isFavorited Getter</h5>
+    <p><strong>在 <code>mutations</code> 下面添加 <code>getters</code></strong>：</p>
+
+    <pre><code>  getters: {
+    // 判断某个视频是否已收藏
+    // 注意：这个 Getter 返回的是一个函数，接收视频 id 作为参数
+    isFavorited: (state) => (id) => {
+      // some 方法：检查数组中是否至少有一个元素满足条件
+      // 只要有一个元素的 id 匹配，就返回 true
+      return state.favorites.some(item => item.id === id)
+    },
+  },</code></pre>
+
+    <table>
+        <tr>
+            <th>代码</th>
+            <th>说明</th>
+        </tr>
+        <tr>
+            <td><code>getters: { ... }</code></td>
+            <td>定义 Getter 的地方。Getter 类似组件的 computed</td>
+        </tr>
+        <tr>
+            <td><code>isFavorited: (state) => (id) => { ... }</code></td>
+            <td>这是一个<strong>高阶函数</strong>（函数返回函数）。外层 <code>(state) =></code> 接收 state，返回内层函数。内层 <code>(id) =></code>
+                接收视频 ID，返回布尔值</td>
+        </tr>
+        <tr>
+            <td><code>state.favorites.some(item => item.id === id)</code></td>
+            <td><code>some</code> 方法检查收藏列表中是否<strong>至少有一个</strong>元素的 <code>id</code> 等于传入的 <code>id</code>。有任何一个匹配就返回
+                <code>true</code>，全都不匹配返回 <code>false</code></td>
+        </tr>
+    </table>
+
+    <div class="warning">
+        <strong>关键注意</strong>：箭头函数体用了花括号 <code>{ }</code> 时，必须手动写 <code>return</code>。如果省略 <code>return</code>，函数永远返回
+        <code>undefined</code>。在 <code>v-if</code> 中使用时，<code>undefined</code> 是 falsy，导致收藏按钮永远不会显示"已收藏"状态。
+    </div>
+
+    <h4>步骤 5：确认模块已注册</h4>
+    <p><strong>说明</strong>：打开 <code>src/store/index.js</code>，确认 <code>video</code> 模块已经在 <code>modules</code> 中注册。</p>
+
+    <h5>5.1 检查 store/index.js</h5>
+    <p><strong>打开 <code>src/store/index.js</code>，确认内容如下</strong>：</p>
+
+    <pre><code>import Vue from 'vue'
+import Vuex from 'vuex'
+import user from './modules/user'
+import video from './modules/video'  // 确认这行存在
+
+Vue.use(Vuex)
+
+const store = new Vuex.Store({
+  modules: {
+    user,
+    video,  // 确认这行存在
+  },
+})
+
+export default store</code></pre>
+
+    <table>
+        <tr>
+            <th>代码</th>
+            <th>说明</th>
+        </tr>
+        <tr>
+            <td><code>import video from './modules/video'</code></td>
+            <td>引入刚创建的 video 模块</td>
+        </tr>
+        <tr>
+            <td><code>modules: { user, video }</code></td>
+            <td>注册模块。键名 <code>video</code> 就是模块名，和 <code>mapState('video', ...)</code> 中的 <code>'video'</code> 对应</td>
+        </tr>
+    </table>
+
+    <h3>四、完整代码 + 关联串讲</h3>
+
+    <h4>完整代码</h4>
+    <pre><code>const FAVORITES = 'favorites'
+const HISTORY = 'history'
+const MAX_HISTORY = 50
+
+export default {
+  namespaced: true,
+
+  state: {
+    favorites: JSON.parse(localStorage.getItem(FAVORITES) || '[]'),
+    history: JSON.parse(localStorage.getItem(HISTORY) || '[]'),
+  },
+
+  mutations: {
+    ADD_FAVORITES(state, video) {
+      if (!state.favorites.find(item => item.id === video.id)) {
+        state.favorites.unshift(video)
+        localStorage.setItem(FAVORITES, JSON.stringify(state.favorites))
+      }
+    },
+    REMOVE_FAVORITES(state, id) {
+      state.favorites = state.favorites.filter(item => item.id !== id)
+      localStorage.setItem(FAVORITES, JSON.stringify(state.favorites))
+    },
+    ADD_HISTORY(state, video) {
+      state.history = state.history.filter(item => item.id !== video.id)
+      state.history.unshift(video)
+      if (state.history.length > MAX_HISTORY) { state.history.pop() }
+      localStorage.setItem(HISTORY, JSON.stringify(state.history))
+    },
+  },
+
+  getters: {
+    isFavorited: (state) => (id) => {
+      return state.favorites.some(item => item.id === id)
+    },
+  },
+}</code></pre>
+
+    <h4>关联串讲</h4>
+    <p><strong>state 和 localStorage 的关系</strong>：</p>
+    <table>
+        <tr>
+            <th>state 字段</th>
+            <th>localStorage key</th>
+            <th>读取时机</th>
+            <th>写入时机</th>
+        </tr>
+        <tr>
+            <td><code>favorites</code></td>
+            <td><code>'favorites'</code></td>
+            <td>模块初始化时（页面加载/刷新）</td>
+            <td>每次调用 <code>ADD_FAVORITES</code> 或 <code>REMOVE_FAVORITES</code> 时</td>
+        </tr>
+        <tr>
+            <td><code>history</code></td>
+            <td><code>'history'</code></td>
+            <td>模块初始化时（页面加载/刷新）</td>
+            <td>每次调用 <code>ADD_HISTORY</code> 时</td>
+        </tr>
+    </table>
+
+    <p><strong>Getter 的使用方式</strong>：</p>
+    <table>
+        <tr>
+            <th>位置</th>
+            <th>写法</th>
+        </tr>
+        <tr>
+            <td>模板中（配合 <code>mapGetters</code>）</td>
+            <td><code>{{ isFavorited(video.id) }}</code></td>
+        </tr>
+        <tr>
+            <td>JS 中（直接访问）</td>
+            <td><code>this.$store.getters['video/isFavorited'](id)</code></td>
+        </tr>
+        <tr>
+            <td>组件 computed 中（配合 <code>mapGetters</code>）</td>
+            <td><code>...mapGetters('video', ['isFavorited'])</code></td>
+        </tr>
+    </table>
+
+    <p><strong>Mutation 的调用方式</strong>：</p>
+    <table>
+        <tr>
+            <th>操作</th>
+            <th>写法</th>
+        </tr>
+        <tr>
+            <td>添加收藏</td>
+            <td><code>this.$store.commit('video/ADD_FAVORITES', videoObject)</code></td>
+        </tr>
+        <tr>
+            <td>取消收藏</td>
+            <td><code>this.$store.commit('video/REMOVE_FAVORITES', videoId)</code></td>
+        </tr>
+        <tr>
+            <td>添加历史</td>
+            <td><code>this.$store.commit('video/ADD_HISTORY', videoObject)</code></td>
+        </tr>
+        <tr>
+            <td>配合 <code>mapMutations</code></td>
+            <td><code>...mapMutations('video', ['ADD_FAVORITES', 'REMOVE_FAVORITES', 'ADD_HISTORY'])</code></td>
+        </tr>
+    </table>
+
+
+    <h2>任务二：开发 UserView.vue 个人中心</h2>
+
+    <h3>一、功能介绍</h3>
+    <p><code>UserView.vue</code> 是个人中心页面。用户在导航栏中点击"用户中心"后跳转到此页面，URL 为 <code>/user</code>。</p>
+    <p><strong>需要实现的功能</strong>：</p>
+    <ol>
+        <li><strong>展示收藏列表</strong>：显示用户收藏的所有视频，使用 <code>VideoCard</code> 组件展示。</li>
+        <li><strong>展示播放历史</strong>：显示用户的播放历史记录，同样使用 <code>VideoCard</code> 组件展示。</li>
+        <li><strong>数据来源</strong>：收藏列表和播放历史都来自 Vuex 的 <code>video</code> 模块。</li>
+        <li><strong>空状态提示</strong>：当收藏列表或播放历史为空时，显示"暂无收藏"或"暂无播放记录"的提示。</li>
+    </ol>
+
+    <h4>涉及的知识点</h4>
+    <table>
+        <tr>
+            <th>知识点</th>
+            <th>用在什么地方</th>
+        </tr>
+        <tr>
+            <td><code>mapState</code> 辅助函数</td>
+            <td>从 Vuex 的 <code>video</code> 模块获取 <code>favorites</code> 和 <code>history</code> 数据</td>
+        </tr>
+        <tr>
+            <td>组件复用</td>
+            <td>使用已创建的 <code>VideoCard</code> 组件展示视频卡片</td>
+        </tr>
+        <tr>
+            <td><code>v-if</code> / <code>v-else</code> 条件渲染</td>
+            <td>数据为空时显示空状态提示，有数据时显示卡片列表</td>
+        </tr>
+        <tr>
+            <td><code>el-row</code> + <code>el-col</code> 栅格布局</td>
+            <td>视频卡片按一行 4 个排列</td>
+        </tr>
+        <tr>
+            <td><code>.length</code> 属性</td>
+            <td>判断数组是否为空</td>
+        </tr>
+        <tr>
+            <td>路由守卫 <code>requiresAuth</code></td>
+            <td>未登录用户访问 <code>/user</code> 时自动跳转到登录页</td>
+        </tr>
+    </table>
+
+    <h3>二、实现步骤（自然语言 + 知识点）</h3>
+
+    <div class="step"><strong>步骤 1：创建文件骨架</strong><br>
+        在 <code>src/views/UserView.vue</code> 中写出 <code>.vue</code>
+        文件的基本结构（<code>&lt;template&gt;</code>、<code>&lt;script&gt;</code>、<code>&lt;style&gt;</code>）。<br>
+        <strong>涉及知识点</strong>：<code>.vue</code> 文件规范——每个 <code>.vue</code> 文件必须包含这三部分。
+    </div>
+
+    <div class="step"><strong>步骤 2：引入依赖和组件</strong><br>
+        在 <code>&lt;script&gt;</code> 中引入 <code>mapState</code> 辅助函数和 <code>VideoCard</code> 组件。<br>
+        <strong>涉及知识点</strong>：<code>mapState</code>——Vuex 的辅助函数，将 Store 中的 state 映射为组件的计算属性。组件注册——在
+        <code>components</code> 选项中注册 <code>VideoCard</code>，才能在模板中使用。
+    </div>
+
+    <div class="step"><strong>步骤 3：获取 Vuex 数据</strong><br>
+        在 <code>computed</code> 中使用 <code>mapState</code> 获取 <code>video</code> 模块的 <code>favorites</code> 和
+        <code>history</code>。<br>
+        <strong>涉及知识点</strong>：<code>...mapState('模块名', ['字段名'])</code>——将指定模块的 state
+        字段映射为计算属性。命名空间——<code>'video'</code> 是模块名。
+    </div>
+
+    <div class="step"><strong>步骤 4：写模板——我的收藏</strong><br>
+        在 <code>&lt;template&gt;</code> 中写"我的收藏"区域。用 <code>v-if</code> 判断收藏列表是否为空。<br>
+        <strong>涉及知识点</strong>：<code>v-if</code> / <code>v-else</code> 条件渲染。<code>favorites.length</code>
+        判断数组长度。<code>el-row :gutter="16"</code> 栅格行。<code>el-col :span="6"</code> 每列占 6 份（一行 4
+        个）。<code>v-for="video in favorites"</code> 遍历收藏列表。<code>:video="video"</code> 通过 Props 将当前视频对象传给
+        <code>VideoCard</code> 组件。
+    </div>
+
+    <div class="step"><strong>步骤 5：写模板——播放历史</strong><br>
+        在收藏区域下方写"播放历史"区域，结构和收藏区域完全一样，只是数据源换成 <code>history</code>。<br>
+        <strong>涉及知识点</strong>：同上。
+    </div>
+
+    <div class="step"><strong>步骤 6：写样式</strong><br>
+        给页面容器、标题、空状态提示添加样式。<br>
+        <strong>涉及知识点</strong>：<code>max-width</code> + <code>margin: 0 auto</code> 页面居中。<code>margin-bottom</code>
+        区域之间的间距。
+    </div>
+
+    <h3>三、分步骤代码 + 逐行详解</h3>
+
+    <h4>步骤 1：创建组件的基本骨架</h4>
+    <p><strong>说明</strong>：在 <code>src/views/UserView.vue</code> 中先写出 <code>.vue</code> 文件的外壳。</p>
+
+    <h5>1.1 模板骨架</h5>
+    <pre><code>&lt;template&gt;
+  &lt;div class="user-page"&gt;
+    &lt;!-- 后续步骤在这里添加收藏列表和播放历史 --&gt;
+  &lt;/div&gt;
+&lt;/template&gt;</code></pre>
+    <table>
+        <tr>
+            <th>代码</th>
+            <th>说明</th>
+        </tr>
+        <tr>
+            <td><code>&lt;template&gt;</code></td>
+            <td>模板标签，里面写 HTML 结构</td>
+        </tr>
+        <tr>
+            <td><code>&lt;div class="user-page"&gt;</code></td>
+            <td>页面根元素，<code>class</code> 用于后续添加样式</td>
+        </tr>
+    </table>
+
+    <h5>1.2 脚本骨架</h5>
+    <pre><code>&lt;script&gt;
+export default {
+  name: 'UserView',
+}
+&lt;/script&gt;</code></pre>
+    <table>
+        <tr>
+            <th>代码</th>
+            <th>说明</th>
+        </tr>
+        <tr>
+            <td><code>export default { ... }</code></td>
+            <td>导出组件对象，Vue 编译器需要它来识别组件</td>
+        </tr>
+        <tr>
+            <td><code>name: 'UserView'</code></td>
+            <td>组件名，用于 Vue Devtools 调试</td>
+        </tr>
+    </table>
+
+    <h5>1.3 样式骨架</h5>
+    <pre><code>&lt;style scoped&gt;
+/* 样式暂时为空，后续步骤填充 */
+&lt;/style&gt;</code></pre>
+    <table>
+        <tr>
+            <th>代码</th>
+            <th>说明</th>
+        </tr>
+        <tr>
+            <td><code>&lt;style scoped&gt;</code></td>
+            <td>样式标签，<code>scoped</code> 表示样式只对这个组件生效</td>
+        </tr>
+    </table>
+
+    <h4>步骤 2：引入依赖和组件</h4>
+    <p><strong>在 <code>&lt;script&gt;</code> 顶部引入 <code>mapState</code> 和 <code>VideoCard</code></strong>：</p>
+    <pre><code>&lt;script&gt;
+import { mapState } from 'vuex'
+import VideoCard from '@/components/VideoCard.vue'
+
+export default {
+  name: 'UserView',
+  components: {
+    VideoCard,
+  },
+}
+&lt;/script&gt;</code></pre>
+    <table>
+        <tr>
+            <th>代码</th>
+            <th>说明</th>
+        </tr>
+        <tr>
+            <td><code>import { mapState } from 'vuex'</code></td>
+            <td>引入 <code>mapState</code> 辅助函数</td>
+        </tr>
+        <tr>
+            <td><code>import VideoCard from '@/components/VideoCard.vue'</code></td>
+            <td>引入 VideoCard 组件。<code>@</code> 指向 <code>src/</code> 目录</td>
+        </tr>
+        <tr>
+            <td><code>components: { VideoCard }</code></td>
+            <td>注册组件，才能在模板中使用 <code>&lt;VideoCard /&gt;</code></td>
+        </tr>
+    </table>
+
+    <h4>步骤 3：获取 Vuex 数据</h4>
+    <p><strong>在 <code>components</code> 下面添加 <code>computed</code></strong>：</p>
+    <pre><code>  computed: {
+    ...mapState('video', ['favorites', 'history']),
+  },</code></pre>
+    <table>
+        <tr>
+            <th>代码</th>
+            <th>说明</th>
+        </tr>
+        <tr>
+            <td><code>...mapState('video', ['favorites', 'history'])</code></td>
+            <td>把 <code>video</code> 模块的 <code>favorites</code> 和 <code>history</code> 映射为计算属性。映射后
+                <code>this.favorites</code> = <code>this.$store.state.video.favorites</code></td>
+        </tr>
+    </table>
+
+    <h4>步骤 4-5：写模板</h4>
+    <p><strong>在 <code>&lt;template&gt;</code> 中写完整的页面结构</strong>：</p>
+    <pre><code>&lt;template&gt;
+  &lt;div class="user-page"&gt;
+    &lt;h2&gt;个人中心&lt;/h2&gt;
+
+    &lt;!-- 我的收藏区域 --&gt;
+    &lt;div class="section"&gt;
+      &lt;h3&gt;我的收藏（{{ favorites.length }}）&lt;/h3&gt;
+      &lt;div v-if="favorites.length === 0" class="empty"&gt;暂无收藏内容&lt;/div&gt;
+      &lt;el-row :gutter="20" v-else&gt;
+        &lt;el-col v-for="favorite in favorites" :span="6" :key="favorite.id"&gt;
+          &lt;VideoCard :video="favorite"&gt;&lt;/VideoCard&gt;
+        &lt;/el-col&gt;
+      &lt;/el-row&gt;
+    &lt;/div&gt;
+
+    &lt;!-- 播放历史区域 --&gt;
+    &lt;div class="section"&gt;
+      &lt;h3&gt;播放历史（{{ history.length }}）&lt;/h3&gt;
+      &lt;div v-if="history.length === 0" class="empty"&gt;暂无播放记录&lt;/div&gt;
+      &lt;el-row :gutter="20" v-else&gt;
+        &lt;el-col v-for="item in history" :span="6" :key="item.id"&gt;
+          &lt;VideoCard :video="item"&gt;&lt;/VideoCard&gt;
+        &lt;/el-col&gt;
+      &lt;/el-row&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+&lt;/template&gt;</code></pre>
+    <table>
+        <tr>
+            <th>代码</th>
+            <th>说明</th>
+        </tr>
+        <tr>
+            <td><code>v-if="favorites.length === 0"</code></td>
+            <td>判断收藏列表是否为空</td>
+        </tr>
+        <tr>
+            <td><code>class="empty"</code></td>
+            <td>空状态提示的样式类</td>
+        </tr>
+        <tr>
+            <td><code>&lt;el-row :gutter="20" v-else&gt;</code></td>
+            <td>有数据时显示栅格布局，列间距 20px</td>
+        </tr>
+        <tr>
+            <td><code>v-for="favorite in favorites"</code></td>
+            <td>遍历收藏列表</td>
+        </tr>
+        <tr>
+            <td><code>:span="6"</code></td>
+            <td>每列占 6 份，一行 4 个</td>
+        </tr>
+        <tr>
+            <td><code>:video="favorite"</code></td>
+            <td>通过 Props 传入当前视频对象</td>
+        </tr>
+    </table>
+
+    <h4>步骤 6：写样式</h4>
+    <p><strong>完整样式表（每行注释）</strong>：</p>
+    <pre><code>.user-page {
+  max-width: 1200px;   /* 最大宽度 1200px，宽屏上内容不会无限拉宽 */
+  margin: 0 auto;      /* 上下 0，左右 auto → 自动水平居中 */
+  padding: 20px;       /* 内边距 20px，让内容不贴浏览器边缘 */
+}
+
+.section {
+  margin-bottom: 30px;  /* 每个区域下方留 30px 间距，和下一个区域分隔 */
+}
+
+.section h3 {
+  margin-bottom: 15px;  /* 标题下方留 15px 间距，和内容分隔 */
+  font-size: 18px;      /* 标题字号 18px */
+}
+
+.empty {
+  color: #999;           /* 浅灰色文字 */
+  font-size: 14px;       /* 字号 14px */
+  padding: 20px;         /* 内边距 20px */
+  text-align: center;    /* 文字居中 */
+}</code></pre>
+
+    <h5>样式逐块拆解</h5>
+
+    <p><strong>第一块：<code>.user-page</code>（页面整体容器）</strong></p>
+    <pre><code>.user-page {
+  max-width: 1200px;   /* 最大宽度 1200px，宽屏上内容不会无限拉宽 */
+  margin: 0 auto;      /* 上下 0，左右 auto → 自动水平居中 */
+  padding: 20px;       /* 内边距 20px，让内容不贴浏览器边缘 */
+}</code></pre>
+    <table>
+        <tr>
+            <th>属性</th>
+            <th>作用</th>
+            <th>注意点</th>
+        </tr>
+        <tr>
+            <td><code>max-width: 1200px</code></td>
+            <td>限制最大宽度，大屏幕上内容保持舒适阅读宽度</td>
+            <td>不影响小屏幕适配</td>
+        </tr>
+        <tr>
+            <td><code>margin: 0 auto</code></td>
+            <td>水平居中</td>
+            <td>必须配合宽度限制才生效</td>
+        </tr>
+        <tr>
+            <td><code>padding: 20px</code></td>
+            <td>内边距，让内容不贴浏览器边缘</td>
+            <td>—</td>
+        </tr>
+    </table>
+
+    <p><strong>第二块：<code>.section</code>（区域容器）</strong></p>
+    <pre><code>.section {
+  margin-bottom: 30px;  /* 每个区域下方留 30px 间距，和下一个区域分隔 */
+}</code></pre>
+    <table>
+        <tr>
+            <th>属性</th>
+            <th>作用</th>
+            <th>注意点</th>
+        </tr>
+        <tr>
+            <td><code>margin-bottom: 30px</code></td>
+            <td>区域之间留白，让"我的收藏"和"播放历史"不贴在一起</td>
+            <td>—</td>
+        </tr>
+    </table>
+
+    <p><strong>第三块：<code>.section h3</code>（区域标题）</strong></p>
+    <pre><code>.section h3 {
+  margin-bottom: 15px;  /* 标题下方留 15px 间距，和内容分隔 */
+  font-size: 18px;      /* 标题字号 18px */
+}</code></pre>
+    <table>
+        <tr>
+            <th>属性</th>
+            <th>作用</th>
+            <th>注意点</th>
+        </tr>
+        <tr>
+            <td><code>margin-bottom: 15px</code></td>
+            <td>标题和下方内容之间留白</td>
+            <td>—</td>
+        </tr>
+        <tr>
+            <td><code>font-size: 18px</code></td>
+            <td>区域标题字号，比页面主标题小，比正文大</td>
+            <td>—</td>
+        </tr>
+    </table>
+
+    <p><strong>第四块：<code>.empty</code>（空状态提示）</strong></p>
+    <pre><code>.empty {
+  color: #999;           /* 浅灰色文字 */
+  font-size: 14px;       /* 字号 14px */
+  padding: 20px;         /* 内边距 20px */
+  text-align: center;    /* 文字居中 */
+}</code></pre>
+    <table>
+        <tr>
+            <th>属性</th>
+            <th>作用</th>
+            <th>注意点</th>
+        </tr>
+        <tr>
+            <td><code>color: #999</code></td>
+            <td>浅灰色文字，暗示"这里没有内容"</td>
+            <td>—</td>
+        </tr>
+        <tr>
+            <td><code>font-size: 14px</code></td>
+            <td>正文字号</td>
+            <td>—</td>
+        </tr>
+        <tr>
+            <td><code>padding: 20px</code></td>
+            <td>内边距，让提示文字不贴边</td>
+            <td>—</td>
+        </tr>
+        <tr>
+            <td><code>text-align: center</code></td>
+            <td>文字水平居中</td>
+            <td>—</td>
+        </tr>
+    </table>
+
+    <h3>四、完整代码 + 关联串讲</h3>
+
+    <pre><code>&lt;template&gt;
+  &lt;div class="user-page"&gt;
+    &lt;h2&gt;个人中心&lt;/h2&gt;
+    &lt;div class="section"&gt;
+      &lt;h3&gt;我的收藏（{{ favorites.length }}）&lt;/h3&gt;
+      &lt;div v-if="favorites.length === 0" class="empty"&gt;暂无收藏内容&lt;/div&gt;
+      &lt;el-row :gutter="20" v-else&gt;
+        &lt;el-col v-for="favorite in favorites" :span="6" :key="favorite.id"&gt;
+          &lt;VideoCard :video="favorite"&gt;&lt;/VideoCard&gt;
+        &lt;/el-col&gt;
+      &lt;/el-row&gt;
+    &lt;/div&gt;
+    &lt;div class="section"&gt;
+      &lt;h3&gt;播放历史（{{ history.length }}）&lt;/h3&gt;
+      &lt;div v-if="history.length === 0" class="empty"&gt;暂无播放记录&lt;/div&gt;
+      &lt;el-row :gutter="20" v-else&gt;
+        &lt;el-col v-for="item in history" :span="6" :key="item.id"&gt;
+          &lt;VideoCard :video="item"&gt;&lt;/VideoCard&gt;
+        &lt;/el-col&gt;
+      &lt;/el-row&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+&lt;/template&gt;
+
+&lt;script&gt;
+import { mapState } from 'vuex'
+import VideoCard from '@/components/VideoCard.vue'
+
+export default {
+  name: 'UserView',
+  components: { VideoCard },
+  computed: {
+    ...mapState('video', ['favorites', 'history']),
+  },
+}
+&lt;/script&gt;
+
+&lt;style scoped&gt;
+.user-page { max-width: 1200px; margin: 0 auto; padding: 20px; }
+.section { margin-bottom: 30px; }
+.section h3 { margin-bottom: 15px; font-size: 18px; }
+.empty { color: #999; font-size: 14px; padding: 20px; text-align: center; }
+&lt;/style&gt;</code></pre>
+
+    <h4>关联串讲</h4>
+    <p><strong>模板 → 脚本的关联</strong>：</p>
+    <table>
+        <tr>
+            <th>模板中使用的</th>
+            <th>来自脚本中的</th>
+            <th>说明</th>
+        </tr>
+        <tr>
+            <td><code>{{ favorites }}</code></td>
+            <td><code>computed</code> 中 <code>...mapState('video', ['favorites'])</code></td>
+            <td>映射自 Vuex 的 <code>video/favorites</code></td>
+        </tr>
+        <tr>
+            <td><code>{{ history }}</code></td>
+            <td><code>computed</code> 中 <code>...mapState('video', ['history'])</code></td>
+            <td>映射自 Vuex 的 <code>video/history</code></td>
+        </tr>
+        <tr>
+            <td><code>&lt;VideoCard :video="favorite"&gt;</code></td>
+            <td><code>components: { VideoCard }</code></td>
+            <td>注册后才能在模板中使用</td>
+        </tr>
+    </table>
+
+    <p><strong>样式 → 模板的关联</strong>：</p>
+    <table>
+        <tr>
+            <th>样式类名</th>
+            <th>作用于模板中的元素</th>
+            <th>作用</th>
+        </tr>
+        <tr>
+            <td><code>.user-page</code></td>
+            <td>最外层 <code>&lt;div&gt;</code></td>
+            <td>页面居中、限制宽度</td>
+        </tr>
+        <tr>
+            <td><code>.section</code></td>
+            <td>收藏/历史区域的 <code>&lt;div&gt;</code></td>
+            <td>区域之间留间距</td>
+        </tr>
+        <tr>
+            <td><code>.section h3</code></td>
+            <td>区域标题 <code>&lt;h3&gt;</code></td>
+            <td>标题字号和间距</td>
+        </tr>
+        <tr>
+            <td><code>.empty</code></td>
+            <td>空状态提示 <code>&lt;div&gt;</code></td>
+            <td>灰色居中文字</td>
+        </tr>
+    </table>
+
+
+    <h2>任务三：在 VideoView.vue 中添加收藏和历史功能</h2>
+
+    <h3>一、功能介绍</h3>
+    <p>在 <code>VideoView.vue</code> 播放页中，需要添加两个新功能：</p>
+    <ol>
+        <li><strong>收藏/取消收藏按钮</strong>：在视频标题旁边显示一个按钮。根据收藏状态切换按钮文字和颜色。</li>
+        <li><strong>自动记录播放历史</strong>：每次打开视频并成功加载数据后，自动将该视频添加到 Vuex 的 <code>video/history</code> 列表中。</li>
+    </ol>
+
+    <h4>涉及的知识点</h4>
+    <table>
+        <tr>
+            <th>知识点</th>
+            <th>用在什么地方</th>
+        </tr>
+        <tr>
+            <td><code>mapGetters</code> 辅助函数</td>
+            <td>引入 <code>isFavorited</code> getter</td>
+        </tr>
+        <tr>
+            <td><code>mapMutations</code> 辅助函数</td>
+            <td>引入 <code>ADD_FAVORITES</code>、<code>REMOVE_FAVORITES</code>、<code>ADD_HISTORY</code></td>
+        </tr>
+        <tr>
+            <td><code>el-button</code> 组件</td>
+            <td>收藏按钮</td>
+        </tr>
+        <tr>
+            <td>三元表达式 <code>:type="..."</code></td>
+            <td>根据收藏状态切换按钮颜色</td>
+        </tr>
+        <tr>
+            <td>事件绑定 <code>@click</code></td>
+            <td>点击按钮触发 <code>toggleFavorite</code> 方法</td>
+        </tr>
+        <tr>
+            <td>Element UI 的 <code>$message</code></td>
+            <td>收藏/取消收藏时弹出消息提示</td>
+        </tr>
+    </table>
+
+    <h3>二、实现步骤（自然语言 + 知识点）</h3>
+
+    <div class="step"><strong>步骤 1：在脚本中引入辅助函数和 mutations</strong><br>
+        在 <code>&lt;script&gt;</code> 中，从 <code>vuex</code> 引入 <code>mapGetters</code> 和 <code>mapMutations</code>，然后在
+        <code>computed</code> 中使用 <code>mapGetters</code> 映射 <code>video/isFavorited</code>，在 <code>methods</code> 中使用
+        <code>mapMutations</code> 映射三个 mutation。<br>
+        <strong>涉及知识点</strong>：<code>mapGetters('模块名', ['getter名'])</code>——将 getter
+        映射为计算属性。<code>mapMutations('模块名', ['mutation名'])</code>——将 mutation 映射为方法。
+    </div>
+
+    <div class="step"><strong>步骤 2：在模板中添加收藏按钮</strong><br>
+        在视频标题旁边添加一个 <code>&lt;el-button&gt;</code>，根据 <code>isFavorited(video.id)</code> 的值动态切换按钮文字和颜色。<br>
+        <strong>涉及知识点</strong>：<code>:type="isFavorited(video.id) ? 'warning' : 'default'"</code>——三元表达式动态切换按钮类型。<code>@click="toggleFavorite"</code>——点击按钮触发切换收藏的方法。
+    </div>
+
+    <div class="step"><strong>步骤 3：在 methods 中添加 toggleFavorite 方法</strong><br>
+        定义 <code>toggleFavorite</code> 方法，内部判断当前视频是否已收藏，已收藏则调用 <code>REMOVE_FAVORITES</code>，未收藏则调用
+        <code>ADD_FAVORITES</code>，并用 <code>$message</code> 提示操作结果。<br>
+        <strong>涉及知识点</strong>：<code>this.isFavorited(video.id)</code>——调用 getter
+        判断收藏状态。<code>this.ADD_FAVORITES(this.video)</code>——调用映射后的 mutation。
+    </div>
+
+    <div class="step"><strong>步骤 4：在 fetchVideo 中记录播放历史</strong><br>
+        在 <code>fetchVideo</code> 方法中，找到视频后调用 <code>this.ADD_HISTORY(found)</code>。<br>
+        <strong>涉及知识点</strong>：在异步请求成功后执行额外操作。
+    </div>
+
+    <h3>三、分步骤代码 + 逐行详解</h3>
+
+    <h4>步骤 1：在脚本中引入辅助函数和 mutations</h4>
+    <p><strong>修改 <code>&lt;script&gt;</code> 顶部的 import 和 computed/methods</strong>：</p>
+    <pre><code>&lt;script&gt;
+import axios from 'axios'
+// 新增：引入 mapGetters 和 mapMutations
+import { mapGetters, mapMutations } from 'vuex'
+
+export default {
+  name: 'VideoView',
+  data() {
+    return { video: null }
+  },
+  // 新增 computed：映射 isFavorited getter
+  computed: {
+    ...mapGetters('video', ['isFavorited']),
+  },
+  mounted() {
+    this.fetchVideo()
+  },
+  methods: {
+    // 新增：映射三个 mutation
+    ...mapMutations('video', [
+      'ADD_FAVORITES',
+      'REMOVE_FAVORITES',
+      'ADD_HISTORY',
+    ]),
+
+    fetchVideo() {
+      // ... 原有代码保持不变
+    },
+  },
+}
+&lt;/script&gt;</code></pre>
+    <table>
+        <tr>
+            <th>代码</th>
+            <th>说明</th>
+        </tr>
+        <tr>
+            <td><code>import { mapGetters, mapMutations } from 'vuex'</code></td>
+            <td>同时引入 <code>mapGetters</code> 和 <code>mapMutations</code></td>
+        </tr>
+        <tr>
+            <td><code>...mapGetters('video', ['isFavorited'])</code></td>
+            <td>映射 <code>isFavorited</code> getter 为计算属性</td>
+        </tr>
+        <tr>
+            <td><code>...mapMutations('video', [...])</code></td>
+            <td>映射三个 mutation 为方法。放在 <code>methods</code> 对象内部的<strong>任意位置</strong>都可以</td>
+        </tr>
+    </table>
+
+    <h4>步骤 2：在模板中添加收藏按钮</h4>
+    <p><strong>修改标题行结构</strong>：</p>
+    <pre><code>&lt;div class="video-title-row"&gt;
+  &lt;h1 class="video-title"&gt;{{ video.title }}&lt;/h1&gt;
+  &lt;el-button
+    :type="isFavorited(video.id) ? 'warning' : 'default'"
+    size="small"
+    @click="toggleFavorite"
+  &gt;
+    {{ isFavorited(video.id) ? '取消收藏' : '收藏' }}
+  &lt;/el-button&gt;
+&lt;/div&gt;</code></pre>
+    <table>
+        <tr>
+            <th>代码</th>
+            <th>说明</th>
+        </tr>
+        <tr>
+            <td><code>:type="isFavorited(video.id) ? 'warning' : 'default'"</code></td>
+            <td>三元表达式。已收藏时按钮为 <code>'warning'</code>（橙色），未收藏时为 <code>'default'</code>（灰色）</td>
+        </tr>
+        <tr>
+            <td><code>@click="toggleFavorite"</code></td>
+            <td>点击按钮触发 <code>toggleFavorite</code> 方法</td>
+        </tr>
+        <tr>
+            <td><code>{{ isFavorited(video.id) ? '取消收藏' : '收藏' }}</code></td>
+            <td>按钮文字根据收藏状态动态切换</td>
+        </tr>
+    </table>
+
+    <h4>步骤 3：添加 toggleFavorite 方法</h4>
+    <p><strong>在 <code>methods</code> 中添加</strong>：</p>
+    <pre><code>    toggleFavorite() {
+      if (this.isFavorited(this.video.id)) {
+        this.REMOVE_FAVORITES(this.video.id)
+        this.$message.warning('已取消收藏')
+      } else {
+        this.ADD_FAVORITES(this.video)
+        this.$message.success('收藏成功')
+      }
+    },</code></pre>
+    <table>
+        <tr>
+            <th>代码</th>
+            <th>说明</th>
+        </tr>
+        <tr>
+            <td><code>this.isFavorited(this.video.id)</code></td>
+            <td>调用 getter 判断当前视频是否已收藏</td>
+        </tr>
+        <tr>
+            <td><code>this.REMOVE_FAVORITES(this.video.id)</code></td>
+            <td>已收藏 → 取消收藏，传入视频 ID</td>
+        </tr>
+        <tr>
+            <td><code>this.ADD_FAVORITES(this.video)</code></td>
+            <td>未收藏 → 添加收藏，传入整个视频对象</td>
+        </tr>
+        <tr>
+            <td><code>this.$message.warning('...')</code></td>
+            <td>取消收藏时的警告提示</td>
+        </tr>
+        <tr>
+            <td><code>this.$message.success('...')</code></td>
+            <td>添加收藏时的成功提示</td>
+        </tr>
+    </table>
+
+    <h4>步骤 4：在 fetchVideo 中记录播放历史</h4>
+    <p><strong>在 <code>this.video = found</code> 下面添加一行</strong>：</p>
+    <pre><code>if (found) {
+  this.video = found
+  this.ADD_HISTORY(found)  // 新增：记录播放历史
+}</code></pre>
+    <table>
+        <tr>
+            <th>代码</th>
+            <th>说明</th>
+        </tr>
+        <tr>
+            <td><code>this.ADD_HISTORY(found)</code></td>
+            <td>调用映射后的 mutation，将当前视频添加到播放历史</td>
+        </tr>
+    </table>
+
+    <h4>步骤 5：微调样式（标题行）</h4>
+    <p><strong>完整样式（每行注释）</strong>：</p>
+    <pre><code>.video-title-row {
+  display: flex;           /* Flex 布局，让标题和按钮水平排列 */
+  align-items: center;     /* 垂直居中对齐 */
+  gap: 12px;               /* 标题和按钮之间的间距 */
+  margin-bottom: 12px;     /* 和下方元信息分隔 */
+}
+
+.video-title-row .video-title {
+  margin: 0;               /* 去掉原有的外边距，因为父容器已有 margin-bottom */
+  flex: 1;                 /* 占据剩余空间，把按钮推到右侧 */
+}</code></pre>
+
+    <h5>样式逐块拆解</h5>
+
+    <p><strong>第一块：<code>.video-title-row</code>（标题行容器）</strong></p>
+    <pre><code>.video-title-row {
+  display: flex;           /* Flex 布局，让标题和按钮水平排列 */
+  align-items: center;     /* 垂直居中对齐 */
+  gap: 12px;               /* 标题和按钮之间的间距 */
+  margin-bottom: 12px;     /* 和下方元信息分隔 */
+}</code></pre>
+    <table>
+        <tr>
+            <th>属性</th>
+            <th>作用</th>
+            <th>注意点</th>
+        </tr>
+        <tr>
+            <td><code>display: flex</code></td>
+            <td>让子元素（标题和按钮）水平排列</td>
+            <td>—</td>
+        </tr>
+        <tr>
+            <td><code>align-items: center</code></td>
+            <td>让标题和按钮垂直居中对齐</td>
+            <td>—</td>
+        </tr>
+        <tr>
+            <td><code>gap: 12px</code></td>
+            <td>子元素之间的间距</td>
+            <td>—</td>
+        </tr>
+        <tr>
+            <td><code>margin-bottom: 12px</code></td>
+            <td>和下方元信息分隔</td>
+            <td>取代原来 <code>.video-title</code> 的 <code>margin-bottom</code></td>
+        </tr>
+    </table>
+
+    <p><strong>第二块：<code>.video-title-row .video-title</code>（行内的标题）</strong></p>
+    <pre><code>.video-title-row .video-title {
+  margin: 0;               /* 去掉原有的外边距，因为父容器已有 margin-bottom */
+  flex: 1;                 /* 占据剩余空间，把按钮推到右侧 */
+}</code></pre>
+    <table>
+        <tr>
+            <th>属性</th>
+            <th>作用</th>
+            <th>注意点</th>
+        </tr>
+        <tr>
+            <td><code>margin: 0</code></td>
+            <td>去掉标题自身的 margin，防止和父容器的 margin 叠加</td>
+            <td>—</td>
+        </tr>
+        <tr>
+            <td><code>flex: 1</code></td>
+            <td>标题占据剩余空间，把按钮推到右侧</td>
+            <td>—</td>
+        </tr>
+    </table>
+
+
+    <h2>任务四：完善导航栏 NavBar.vue</h2>
+
+    <h3>一、功能介绍</h3>
+    <p>导航栏目前只显示了固定的菜单项，但缺少以下功能：</p>
+    <ol>
+        <li><strong>已登录时显示用户名</strong>：从 Vuex 的 <code>user</code> 模块获取 <code>userName</code>。</li>
+        <li><strong>已登录时显示退出按钮</strong>：点击退出按钮，调用 <code>user/logout</code> Action 清除登录状态，跳转回首页。</li>
+    </ol>
+
+    <h4>涉及的知识点</h4>
+    <table>
+        <tr>
+            <th>知识点</th>
+            <th>用在什么地方</th>
+        </tr>
+        <tr>
+            <td><code>mapGetters</code> 辅助函数</td>
+            <td>引入 <code>isLoggedIn</code> 和 <code>userName</code></td>
+        </tr>
+        <tr>
+            <td><code>mapActions</code> 辅助函数</td>
+            <td>引入 <code>logout</code> Action</td>
+        </tr>
+        <tr>
+            <td><code>el-button</code> 组件</td>
+            <td>退出按钮</td>
+        </tr>
+        <tr>
+            <td><code>@click</code> 事件</td>
+            <td>点击退出按钮触发 <code>handleLogout</code> 方法</td>
+        </tr>
+        <tr>
+            <td><code>$router.push</code></td>
+            <td>退出后跳转到首页</td>
+        </tr>
+    </table>
+
+    <h3>二、实现步骤（自然语言 + 知识点）</h3>
+
+    <div class="step"><strong>步骤 1：在脚本中引入辅助函数</strong><br>
+        在 <code>&lt;script&gt;</code> 中，从 <code>vuex</code> 引入 <code>mapGetters</code> 和 <code>mapActions</code>。然后在
+        <code>computed</code> 中映射 <code>user/isLoggedIn</code> 和 <code>user/userName</code>，在 <code>methods</code> 中映射
+        <code>user/logout</code>。<br>
+        <strong>涉及知识点</strong>：<code>mapGetters('user', ['isLoggedIn', 'userName'])</code>——将 getter
+        映射为计算属性。<code>mapActions('user', ['logout'])</code>——将 Action 映射为方法。
+    </div>
+
+    <div class="step"><strong>步骤 2：在模板中添加用户名和退出按钮</strong><br>
+        用 <code>v-if="isLoggedIn"</code> 包裹用户名和退出按钮。<br>
+        <strong>涉及知识点</strong>：<code>v-if="isLoggedIn"</code>——条件渲染，只有登录后才显示。<code>{{ userName }}</code>——显示用户名。<code>@click="handleLogout"</code>——点击退出按钮触发方法。
+    </div>
+
+    <div class="step"><strong>步骤 3：在 methods 中添加 handleLogout 方法</strong><br>
+        定义 <code>handleLogout</code> 方法，调用 <code>this.logout()</code> 清除登录状态，然后跳转回首页。<br>
+        <strong>涉及知识点</strong>：<code>this.logout()</code>——调用 Vuex 的 <code>user/logout</code>
+        Action。<code>this.$router.push('/')</code>——编程式导航。
+    </div>
+
+    <h3>三、分步骤代码 + 逐行详解</h3>
+
+    <h4>步骤 1：修改 import 和 computed、methods</h4>
+    <pre><code>&lt;script&gt;
+import { mapGetters, mapActions } from 'vuex'
+
+export default {
+  name: 'NavBar',
+  computed: {
+    ...mapGetters('user', ['isLoggedIn', 'userName']),
+  },
+  methods: {
+    ...mapActions('user', ['logout']),
+    handleLogout() {
+      this.logout()   // 必须加括号！
+      this.$router.push('/')
+    },
+  },
+}
+&lt;/script&gt;</code></pre>
+    <table>
+        <tr>
+            <th>代码</th>
+            <th>说明</th>
+        </tr>
+        <tr>
+            <td><code>...mapGetters('user', ['isLoggedIn', 'userName'])</code></td>
+            <td>新增映射 <code>userName</code> getter</td>
+        </tr>
+        <tr>
+            <td><code>...mapActions('user', ['logout'])</code></td>
+            <td>把 <code>user</code> 模块的 <code>logout</code> Action 映射为方法</td>
+        </tr>
+        <tr>
+            <td><code>this.logout()</code></td>
+            <td>调用映射后的 Action。<strong>必须加括号</strong>，否则只是获取函数引用，不会执行</td>
+        </tr>
+        <tr>
+            <td><code>this.$router.push('/')</code></td>
+            <td>跳转回首页</td>
+        </tr>
+    </table>
+
+    <div class="warning">
+        <strong>常见错误</strong>：<code>this.logout</code> 只是获取函数引用，并没有调用函数。必须写成 <code>this.logout()</code> 才会执行 Vuex 的
+        logout Action。不加括号的后果是：页面跳转了，但登录状态没有被清除，刷新后仍然处于登录状态。
+    </div>
+
+    <h4>步骤 2：修改模板</h4>
+    <pre><code>&lt;el-menu-item v-if="!isLoggedIn" index="/login"&gt;登录页&lt;/el-menu-item&gt;
+&lt;el-menu-item v-else index="/user"&gt;用户中心&lt;/el-menu-item&gt;
+
+&lt;template v-if="isLoggedIn"&gt;
+  &lt;span class="username"&gt;用户 : {{ userName }}&lt;/span&gt;
+  &lt;el-button type="primary" size="small" @click="handleLogout"&gt;退出登录&lt;/el-button&gt;
+&lt;/template&gt;</code></pre>
+    <table>
+        <tr>
+            <th>代码</th>
+            <th>说明</th>
+        </tr>
+        <tr>
+            <td><code>&lt;template v-if="isLoggedIn"&gt;</code></td>
+            <td>用 <code>&lt;template&gt;</code> 包裹多个元素，不会渲染出多余的 DOM 节点</td>
+        </tr>
+        <tr>
+            <td><code>&lt;span class="username"&gt;</code></td>
+            <td>显示用户名</td>
+        </tr>
+        <tr>
+            <td><code>&lt;el-button @click="handleLogout"&gt;</code></td>
+            <td>退出按钮，点击时调用 <code>handleLogout</code></td>
+        </tr>
+    </table>
+
+    <h3>四、完整代码 + 关联串讲</h3>
+
+    <pre><code>&lt;template&gt;
+  &lt;div class="navbar"&gt;
+    &lt;el-menu mode="horizontal" :default-active="$route.path" router&gt;
+      &lt;el-menu-item index="/"&gt;首页&lt;/el-menu-item&gt;
+      &lt;el-menu-item index="/video/1"&gt;视频播放页&lt;/el-menu-item&gt;
+      &lt;el-menu-item index="/login" v-if="!isLoggedIn"&gt;登录页&lt;/el-menu-item&gt;
+      &lt;el-menu-item index="/user" v-else&gt;用户中心&lt;/el-menu-item&gt;
+      &lt;template v-if="isLoggedIn"&gt;
+        &lt;span class="username"&gt;用户 : {{ userName }}&lt;/span&gt;
+        &lt;el-button type="primary" size="small" @click="handleLogout"&gt;退出登录&lt;/el-button&gt;
+      &lt;/template&gt;
+    &lt;/el-menu&gt;
+  &lt;/div&gt;
+&lt;/template&gt;
+
+&lt;script&gt;
+import { mapGetters, mapActions } from 'vuex'
+export default {
+  name: 'NavBar',
+  computed: {
+    ...mapGetters('user', ['isLoggedIn', 'userName']),
+  },
+  methods: {
+    ...mapActions('user', ['logout']),
+    handleLogout() {
+      this.logout()
+      this.$router.push('/')
+    },
+  },
+}
+&lt;/script&gt;
+
+&lt;style scoped&gt;
+.navbar { background: #fff; box-shadow: 0 2px 4px rgba(0,0,0,0.1); padding: 0 20px; user-select: none; }
+.username { color: #666; font-size: 14px; }
+.navbar .el-button { margin-left: 8px; }
+&lt;/style&gt;</code></pre>
+
+    <h4>关联串讲</h4>
+    <p><strong>模板 → 脚本的关联</strong>：</p>
+    <table>
+        <tr>
+            <th>模板中使用的</th>
+            <th>来自脚本中的</th>
+            <th>说明</th>
+        </tr>
+        <tr>
+            <td><code>isLoggedIn</code></td>
+            <td><code>computed</code> 中 <code>...mapGetters('user', ['isLoggedIn'])</code></td>
+            <td>控制登录/未登录时的菜单显示</td>
+        </tr>
+        <tr>
+            <td><code>userName</code></td>
+            <td><code>computed</code> 中 <code>...mapGetters('user', ['userName'])</code></td>
+            <td>显示当前登录用户名</td>
+        </tr>
+        <tr>
+            <td><code>handleLogout</code></td>
+            <td><code>methods</code> 中定义</td>
+            <td>点击退出按钮时调用</td>
+        </tr>
+    </table>
+
+    <p><strong>样式 → 模板的关联</strong>：</p>
+    <table>
+        <tr>
+            <th>样式类名</th>
+            <th>作用于模板中的元素</th>
+            <th>作用</th>
+        </tr>
+        <tr>
+            <td><code>.username</code></td>
+            <td><code>&lt;span class="username"&gt;</code></td>
+            <td>用户名的灰色文字样式</td>
+        </tr>
+        <tr>
+            <td><code>.navbar .el-button</code></td>
+            <td><code>&lt;el-button&gt;</code></td>
+            <td>退出按钮的左侧间距</td>
+        </tr>
+    </table>
+
+
+    <h2>答疑解惑</h2>
+
+    <div class="qa">
+        <strong>Q1：为什么 state 不能用 mutation 初始化？</strong><br>
+        Vuex 模块在 Store 创建时就被加载，此时还没有任何组件挂载。mutation 需要被调用才会执行，而 state 的初始值必须在定义时就确定。直接在 state 中使用
+        <code>localStorage.getItem()</code> 是最简单可靠的方式。
+    </div>
+
+    <div class="qa">
+        <strong>Q2：高阶函数的内层函数缺 return 会怎样？</strong><br>
+        箭头函数体用了花括号 <code>{ }</code> 但忘记写 <code>return</code>，函数永远返回 <code>undefined</code>。在 <code>v-if</code>
+        中使用时，<code>undefined</code> 是 falsy，条件永远不会成立。
+    </div>
+
+    <div class="qa">
+        <strong>Q3：为什么 <code>state.history = state.history.push(video)</code> 是错的？</strong><br>
+        <code>push</code> 返回数组新长度（数字），而不是数组本身。直接 <code>state.history.unshift(video)</code> 即可，不要赋值。
+    </div>
+
+    <div class="qa">
+        <strong>Q4：<code>...mapMutations</code> 在 methods 中的位置有要求吗？</strong><br>
+        没有。展开运算符在对象字面量内部任何位置都是合法的，放在第一行、中间或最后一行都可以。
+    </div>
+
+    <div class="qa">
+        <strong>Q5：<code>this.logout</code> 和 <code>this.logout()</code> 有什么区别？</strong><br>
+        <code>this.logout</code> 只是获取函数引用（一个值），不会执行函数体。必须加括号 <code>this.logout()</code> 才会调用函数，执行 Vuex 的 logout
+        Action。不加括号的后果是：页面跳转了，但登录状态没有被清除。
+    </div>
+
+</body>
+
+</html>

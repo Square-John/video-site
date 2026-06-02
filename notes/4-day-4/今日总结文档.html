@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Day 4：功能串联与项目收尾 - 任务总结</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            max-width: 960px;
+            margin: 40px auto;
+            padding: 0 20px;
+            line-height: 1.7;
+            color: #2c3e50;
+        }
+
+        h1 {
+            border-bottom: 2px solid #42b983;
+            padding-bottom: 10px;
+        }
+
+        h2 {
+            border-left: 4px solid #42b983;
+            padding-left: 10px;
+            margin-top: 40px;
+        }
+
+        h3 {
+            margin-top: 25px;
+            color: #34495e;
+        }
+
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            margin: 15px 0;
+        }
+
+        th,
+        td {
+            border: 1px solid #ddd;
+            padding: 8px 12px;
+            text-align: left;
+        }
+
+        th {
+            background: #f2f2f2;
+        }
+
+        code {
+            background: #f4f4f4;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.95em;
+        }
+
+        pre {
+            background: #2d2d2d;
+            color: #f8f8f2;
+            padding: 15px;
+            border-radius: 8px;
+            overflow-x: auto;
+        }
+
+        pre code {
+            background: transparent;
+            padding: 0;
+            color: inherit;
+        }
+
+        .done {
+            color: #42b983;
+            font-weight: bold;
+        }
+
+        .pit {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 10px 15px;
+            margin: 10px 0;
+            border-radius: 4px;
+        }
+
+        .pit::before {
+            content: '⚠️ 踩坑：';
+            font-weight: bold;
+        }
+
+        .qa {
+            background: #d1ecf1;
+            border-left: 4px solid #17a2b8;
+            padding: 10px 15px;
+            margin: 10px 0;
+            border-radius: 4px;
+        }
+
+        .qa::before {
+            content: '❓ 答疑：';
+            font-weight: bold;
+        }
+
+        .note {
+            background: #e8f5e9;
+            border-left: 4px solid #42b983;
+            padding: 10px 15px;
+            margin: 10px 0;
+            border-radius: 4px;
+        }
+
+        .note::before {
+            content: '📝 注意：';
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>Day 4：功能串联与项目收尾 — 任务总结</h1>
+
+    <h2>1. 今日完成清单</h2>
+    <table>
+        <tr>
+            <th>任务</th>
+            <th>内容</th>
+            <th>状态</th>
+        </tr>
+        <tr>
+            <td>完善 video.js 模块</td>
+            <td>定义收藏列表和播放历史的 state、mutations、getters，使用 localStorage 持久化</td>
+            <td class="done">✅ 完成</td>
+        </tr>
+        <tr>
+            <td>开发 UserView.vue</td>
+            <td>个人中心页面：展示收藏列表 + 播放历史，复用 VideoCard 组件</td>
+            <td class="done">✅ 完成</td>
+        </tr>
+        <tr>
+            <td>播放页添加收藏按钮</td>
+            <td>在 VideoView.vue 标题旁添加收藏/取消收藏按钮，配合 Vuex 的 video 模块</td>
+            <td class="done">✅ 完成</td>
+        </tr>
+        <tr>
+            <td>播放页记录播放历史</td>
+            <td>每次打开视频自动调用 ADD_HISTORY 记录播放历史</td>
+            <td class="done">✅ 完成</td>
+        </tr>
+        <tr>
+            <td>完善 NavBar 导航栏</td>
+            <td>已登录时显示用户名和退出按钮，未登录时显示登录链接</td>
+            <td class="done">✅ 完成</td>
+        </tr>
+        <tr>
+            <td>修复多个 bug</td>
+            <td>state 初始化、getter 缺 return、push 返回值、调用函数缺括号等</td>
+            <td class="done">✅ 完成</td>
+        </tr>
+    </table>
+
+    <h2>2. 核心知识点回顾</h2>
+
+    <h3>2.1 Vuex 模块的 state 初始化</h3>
+    <p>state 的初始值必须<strong>在定义时就确定好</strong>，不能依赖后续的 mutation 调用来初始化。因为 Vuex 模块在 Store 创建时就被加载，此时还没有任何组件挂载。</p>
+    <pre><code>// ❌ 错误：依赖 mutation 初始化
+state: { favorites: [] }
+
+// ✅ 正确：直接从 localStorage 恢复
+state: {
+  favorites: JSON.parse(localStorage.getItem('favorites') || '[]'),
+}</code></pre>
+
+    <h3>2.2 高阶函数在 getter 中的应用</h3>
+    <p>Vuex 的 getter 默认只接收 <code>state</code> 和 <code>getters</code> 两个参数。如果需要传入自定义参数（如视频 ID），需要用高阶函数——让 getter
+        <strong>返回一个函数</strong>。</p>
+    <pre><code>// ✅ 高阶函数：getter 返回一个函数
+isFavorited: (state) => (id) => {
+  return state.favorites.some(item => item.id === id)
+}
+
+// 使用
+this.$store.getters['video/isFavorited'](videoId)</code></pre>
+
+    <h3>2.3 mapMutations 在 methods 中的位置</h3>
+    <p><code>...mapMutations</code> 使用展开运算符，可以放在 <code>methods</code>
+        对象内部的<strong>任意位置</strong>（第一行、中间、最后一行都可以）。它不是语法错误。</p>
+
+    <h2>3. 答疑与踩坑记录</h2>
+
+    <div class="qa">
+        <strong>答疑 1：state 初始化能用 mutation 吗？</strong><br>
+        <strong>不能</strong>。Vuex 模块没有 <code>mounted</code> 选项。state 的初始值必须在定义时就确定，不能依赖后续的方法调用。直接在 <code>state</code> 中使用
+        <code>localStorage.getItem()</code> 读取数据是最简单可靠的方式。
+    </div>
+
+    <div class="qa">
+        <strong>答疑 2：getter 的高阶函数内层函数缺少 return 会怎样？</strong><br>
+        如果箭头函数体用了花括号 <code>{ }</code>，必须手动写 <code>return</code>。否则函数永远返回 <code>undefined</code>。在 <code>v-if</code>
+        中使用时，<code>undefined</code> 是 falsy，导致收藏按钮永远不会显示"已收藏"状态。
+    </div>
+
+    <div class="qa">
+        <strong>答疑 3：为什么 <code>state.history = state.history.push(video)</code> 是错的？</strong><br>
+        <code>push</code> 方法返回的是<strong>数组的新长度</strong>（数字），而不是数组本身。所以 <code>state.history</code> 会被赋值为一个数字（如
+        <code>1</code>、<code>2</code>），导致整个历史列表变成一个数字。<br>
+        正确写法：直接 <code>state.history.unshift(video)</code>，不要赋值。
+    </div>
+
+    <div class="pit">
+        <strong>踩坑 1：<code>this.logout</code> 缺少括号</strong><br>
+        <code>this.logout</code> 只是获取了函数引用，并没有调用函数。必须写成 <code>this.logout()</code> 才会执行 Vuex 的 logout Action。<br>
+        <strong>后果</strong>：点击退出按钮后页面跳转，但登录状态没有被清除，刷新后仍然处于登录状态。<br>
+        <strong>教训</strong>：调用任何函数都必须加括号 <code>()</code>，无论它是自己定义的还是从 Vuex 映射来的。
+    </div>
+
+    <div class="pit">
+        <strong>踩坑 2：ADD_HISTORY 只有 push 没有去重和限制数量</strong><br>
+        最初版本的 <code>ADD_HISTORY</code> 只写了 <code>state.history.push(video)</code>，导致同一个视频多次打开会出现重复记录，且历史列表无限增长。<br>
+        <strong>教训</strong>：设计 mutation 时需要考虑完整的数据逻辑：去重、排序、数量限制。
+    </div>
+
+    <div class="pit">
+        <strong>踩坑 3：<code>...mapMutations</code> 位置被误判为语法错误</strong><br>
+        在审查代码时，我误判了 <code>...mapMutations</code> 在 <code>methods</code> 对象内部的位置为语法错误。实际上展开运算符在对象字面量内部任何位置都是合法的。<br>
+        <strong>教训</strong>：审查代码时要更仔细地确认 ES6 语法的合法性。
+    </div>
+
+    <h2>4. 注意事项总结</h2>
+
+    <div class="note">
+        <strong>state 初始化</strong>：Vuex 模块的 state 初始值必须在定义时确定，不能依赖 mutation 初始化。直接从 localStorage 读取是最佳方式。
+    </div>
+
+    <div class="note">
+        <strong>高阶函数返回值</strong>：箭头函数体用花括号 <code>{ }</code> 时，必须手动写 <code>return</code>。省略花括号才能隐式返回。
+    </div>
+
+    <div class="note">
+        <strong>数组方法返回值</strong>：<code>push</code> 和 <code>unshift</code> 返回的是数组新长度（数字），不能直接赋值给原数组。应直接调用，让 Vuex 自动追踪变化。
+    </div>
+
+    <div class="note">
+        <strong>函数调用必须加括号</strong>：<code>this.methodName</code> 是获取函数引用，<code>this.methodName()</code> 才是调用函数。忘记括号是最常见的
+        bug 之一。
+    </div>
+
+    <div class="note">
+        <strong>Vuex 模块文件不需要 import 到组件中</strong>：在组件中操作 Vuex 数据应该通过
+        <code>mapGetters</code>、<code>mapMutations</code>、<code>mapActions</code> 等辅助函数，而不是直接 import 模块文件。
+    </div>
+
+    <h2>5. 项目最终完成度</h2>
+    <table>
+        <tr>
+            <th>模块</th>
+            <th>状态</th>
+        </tr>
+        <tr>
+            <td>项目骨架（Vite + Router + Store）</td>
+            <td class="done">✅</td>
+        </tr>
+        <tr>
+            <td>NavBar 导航栏（含登录状态）</td>
+            <td class="done">✅</td>
+        </tr>
+        <tr>
+            <td>user.js 用户模块</td>
+            <td class="done">✅</td>
+        </tr>
+        <tr>
+            <td>video.js 视频模块</td>
+            <td class="done">✅</td>
+        </tr>
+        <tr>
+            <td>LoginView 登录页</td>
+            <td class="done">✅</td>
+        </tr>
+        <tr>
+            <td>VideoCard 视频卡片组件</td>
+            <td class="done">✅</td>
+        </tr>
+        <tr>
+            <td>HomeView 首页</td>
+            <td class="done">✅</td>
+        </tr>
+        <tr>
+            <td>VideoView 播放页（含收藏+历史）</td>
+            <td class="done">✅</td>
+        </tr>
+        <tr>
+            <td>UserView 个人中心</td>
+            <td class="done">✅</td>
+        </tr>
+    </table>
+
+    <h2>6. 项目功能总览</h2>
+    <table>
+        <tr>
+            <th>功能</th>
+            <th>涉及技术</th>
+        </tr>
+        <tr>
+            <td>首页视频列表 + 分类筛选</td>
+            <td>Axios 请求、computed 筛选、栅格布局、VideoCard 组件</td>
+        </tr>
+        <tr>
+            <td>视频播放页</td>
+            <td>动态路由、HTML5 video、aspect-ratio 16:9</td>
+        </tr>
+        <tr>
+            <td>收藏/取消收藏</td>
+            <td>Vuex video 模块、mapGetters、mapMutations、localStorage</td>
+        </tr>
+        <tr>
+            <td>播放历史</td>
+            <td>Vuex video 模块、去重、数量限制</td>
+        </tr>
+        <tr>
+            <td>登录/退出</td>
+            <td>Vuex user 模块、JWT 模拟、localStorage 持久化</td>
+        </tr>
+        <tr>
+            <td>个人中心</td>
+            <td>mapState、条件渲染、VideoCard 复用</td>
+        </tr>
+        <tr>
+            <td>路由守卫</td>
+            <td>beforeEach、meta.requiresAuth</td>
+        </tr>
+    </table>
+
+    <h2>7. 下一步建议</h2>
+    <ol>
+        <li><strong>TypeScript 基础</strong>：接口、泛型、在 Vue 2 中使用</li>
+        <li><strong>Vue 3 核心差异</strong>：Composition API、Proxy 响应式、Pinia</li>
+        <li><strong>项目部署</strong>：打包 dist/ 并部署到静态服务器</li>
+    </ol>
+
+</body>
+
+</html>

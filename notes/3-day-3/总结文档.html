@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Day 3：视频播放页开发 - 任务总结</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            max-width: 960px;
+            margin: 40px auto;
+            padding: 0 20px;
+            line-height: 1.7;
+            color: #2c3e50;
+        }
+
+        h1 {
+            border-bottom: 2px solid #42b983;
+            padding-bottom: 10px;
+        }
+
+        h2 {
+            border-left: 4px solid #42b983;
+            padding-left: 10px;
+            margin-top: 40px;
+        }
+
+        h3 {
+            margin-top: 25px;
+            color: #34495e;
+        }
+
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            margin: 15px 0;
+        }
+
+        th,
+        td {
+            border: 1px solid #ddd;
+            padding: 8px 12px;
+            text-align: left;
+        }
+
+        th {
+            background: #f2f2f2;
+        }
+
+        code {
+            background: #f4f4f4;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.95em;
+        }
+
+        pre {
+            background: #2d2d2d;
+            color: #f8f8f2;
+            padding: 15px;
+            border-radius: 8px;
+            overflow-x: auto;
+        }
+
+        pre code {
+            background: transparent;
+            padding: 0;
+            color: inherit;
+        }
+
+        .done {
+            color: #42b983;
+            font-weight: bold;
+        }
+
+        .pit {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 10px 15px;
+            margin: 10px 0;
+            border-radius: 4px;
+        }
+
+        .pit::before {
+            content: '⚠️ 踩坑：';
+            font-weight: bold;
+        }
+
+        .qa {
+            background: #d1ecf1;
+            border-left: 4px solid #17a2b8;
+            padding: 10px 15px;
+            margin: 10px 0;
+            border-radius: 4px;
+        }
+
+        .qa::before {
+            content: '❓ 答疑：';
+            font-weight: bold;
+        }
+
+        .note {
+            background: #e8f5e9;
+            border-left: 4px solid #42b983;
+            padding: 10px 15px;
+            margin: 10px 0;
+            border-radius: 4px;
+        }
+
+        .note::before {
+            content: '📝 注意：';
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>Day 3：视频播放页开发 — 任务总结</h1>
+
+    <h2>1. 今日完成清单</h2>
+    <table>
+        <tr>
+            <th>任务</th>
+            <th>内容</th>
+            <th>状态</th>
+        </tr>
+        <tr>
+            <td>数据修复</td>
+            <td>修复 <code>videos.json</code> 外层缺少数组括号的问题</td>
+            <td class="done">✅ 完成</td>
+        </tr>
+        <tr>
+            <td>替换视频链接</td>
+            <td>替换 30 条视频数据，使用 Archive.org + W3Schools 稳定链接</td>
+            <td class="done">✅ 完成</td>
+        </tr>
+        <tr>
+            <td>创建 VideoView.vue</td>
+            <td>完整的视频播放页：路由参数获取、视频查找、HTML5 播放器、视频信息展示、异常处理</td>
+            <td class="done">✅ 完成</td>
+        </tr>
+        <tr>
+            <td>16:9 播放器适配</td>
+            <td>使用 <code>aspect-ratio: 16/9</code> + <code>object-fit: cover</code> 实现固定宽高比</td>
+            <td class="done">✅ 完成</td>
+        </tr>
+        <tr>
+            <td>模板结构调整</td>
+            <td>修复视频信息被 <code>overflow: hidden</code> 裁剪的问题</td>
+            <td class="done">✅ 完成</td>
+        </tr>
+        <tr>
+            <td>样式优化</td>
+            <td>个性化调整颜色、字号、间距、首行缩进等</td>
+            <td class="done">✅ 完成</td>
+        </tr>
+    </table>
+
+    <h2>2. 核心知识点详解：VideoView 播放页</h2>
+
+    <h3>2.1 页面功能介绍</h3>
+    <p><code>VideoView.vue</code> 是视频播放页。用户在首页点击某个视频卡片后，跳转到此页面，URL 格式为 <code>/video/:id</code>（例如
+        <code>/video/3</code>）。</p>
+    <p>这个页面需要完成以下功能：</p>
+    <ol>
+        <li><strong>获取路由参数</strong>：从 URL 中读取视频的 ID。</li>
+        <li><strong>查找视频数据</strong>：根据 ID 从 <code>videos.json</code> 中找到对应的视频对象。</li>
+        <li><strong>播放视频</strong>：用 HTML5 的 <code>&lt;video&gt;</code> 标签播放视频。</li>
+        <li><strong>展示视频信息</strong>：显示视频标题、播放次数、时长、分类、简介。</li>
+        <li><strong>异常处理</strong>：访问不存在的视频 ID 时自动跳回首页。</li>
+    </ol>
+
+    <h3>2.2 实现步骤（自然语言 + 知识点）</h3>
+
+    <h4>步骤 1：定义组件的基本骨架</h4>
+    <p>创建 <code>.vue</code>
+        文件的基本结构（<code>&lt;template&gt;</code>、<code>&lt;script&gt;</code>、<code>&lt;style&gt;</code>）。</p>
+    <p><strong>涉及知识点</strong>：<code>.vue</code> 文件规范——每个 <code>.vue</code> 文件必须包含这三部分。</p>
+
+    <h4>步骤 2：定义数据</h4>
+    <p>在 <code>data()</code> 中定义 <code>video</code> 变量，初始值为 <code>null</code>。数据加载成功后变为视频对象。</p>
+    <p><strong>涉及知识点</strong>：<code>data()</code> 函数、<code>null</code> 初始值、配合 <code>v-if</code> 控制渲染时机。</p>
+
+    <h4>步骤 3：在 mounted 钩子中获取数据</h4>
+    <p>组件挂载后自动调用 <code>fetchVideo</code> 方法。</p>
+    <p><strong>涉及知识点</strong>：<code>mounted</code> 生命周期钩子。</p>
+
+    <h4>步骤 4：从路由参数中获取视频 ID</h4>
+    <p>通过 <code>this.$route.params.id</code> 获取 URL 中的视频 ID。</p>
+    <p><strong>涉及知识点</strong>：<code>$route.params</code>、动态路由参数、<code>Number()</code> 类型转换。</p>
+
+    <h4>步骤 5：用 Axios 请求数据并查找匹配的视频</h4>
+    <p>请求 <code>/data/videos.json</code>，用 <code>find</code> 方法找到 ID 匹配的视频。</p>
+    <p><strong>涉及知识点</strong>：<code>axios.get()</code>、Promise <code>.then()</code>、<code>Array.find()</code>、严格相等
+        <code>===</code>。</p>
+
+    <h4>步骤 6：处理找到和找不到的情况</h4>
+    <p>找到了 → 存入 <code>this.video</code>，模板自动渲染。找不到 → 用 <code>$router.replace('/')</code> 跳回首页。</p>
+    <p><strong>涉及知识点</strong>：响应式数据更新、<code>$router.replace()</code>。</p>
+
+    <h4>步骤 7：写模板——视频播放器</h4>
+    <p>用 HTML5 原生 <code>&lt;video&gt;</code> 标签播放视频。</p>
+    <p><strong>涉及知识点</strong>：<code>&lt;video&gt;</code> 标签、<code>:src</code>
+        动态绑定、<code>controls</code>、<code>v-if</code> 条件渲染。</p>
+
+    <h4>步骤 8：写模板——视频信息</h4>
+    <p>显示视频标题、播放次数、时长、分类、简介。</p>
+    <p><strong>涉及知识点</strong>：<code>{{ }}</code> 文本插值。</p>
+
+    <h4>步骤 9：写样式</h4>
+    <p>给播放器、标题、元信息、简介添加样式。</p>
+    <p><strong>涉及知识点</strong>：<code>max-width</code> + <code>margin: 0 auto</code> 居中、<code>display: flex</code>
+        横向布局、<code>gap</code> 间距、<code>aspect-ratio</code> 宽高比、<code>object-fit</code> 图片/视频填充。</p>
+
+    <h3>2.3 关键代码片段</h3>
+
+    <h4>路由参数获取与类型转换</h4>
+    <pre><code>const videoId = Number(this.$route.params.id)</code></pre>
+    <p><strong>重点</strong>：<code>$route.params.id</code> 是字符串（如 <code>"3"</code>），JSON 中的 <code>id</code> 是数字（如
+        <code>3</code>）。用 <code>Number()</code> 转换类型，确保 <code>===</code> 严格相等比较时能正确匹配。</p>
+
+    <h4>视频数据查找</h4>
+    <pre><code>const found = response.data.find(item => item.id === videoId)</code></pre>
+    <p><code>find</code> 是数组方法，遍历数组，返回<strong>第一个</strong>满足条件的元素。如果找不到，返回 <code>undefined</code>。</p>
+
+    <h4>16:9 播放器实现</h4>
+    <pre><code>/* 播放器外层容器：控制宽高比 */
+.player-wrapper {
+  width: 100%;
+  background: #000;
+  border-radius: 8px;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;      /* 强制 16:9 宽高比 */
+}
+
+/* video 标签：填满容器 */
+.video-player {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;          /* 保持比例，裁剪多余部分 */
+}</code></pre>
+    <table>
+        <tr>
+            <th>属性</th>
+            <th>作用</th>
+            <th>放在哪里</th>
+        </tr>
+        <tr>
+            <td><code>aspect-ratio: 16 / 9</code></td>
+            <td>强制容器保持 16:9 的宽高比</td>
+            <td>外层容器（<code>.player-wrapper</code>）</td>
+        </tr>
+        <tr>
+            <td><code>object-fit: cover</code></td>
+            <td>视频内容保持比例，填满容器，超出部分裁剪</td>
+            <td><code>&lt;video&gt;</code> 标签本身（<code>.video-player</code>）</td>
+        </tr>
+        <tr>
+            <td><code>width: 100%; height: 100%</code></td>
+            <td>让 video 标签完全填满父容器</td>
+            <td><code>&lt;video&gt;</code> 标签本身</td>
+        </tr>
+    </table>
+
+    <h2>3. 答疑与踩坑记录</h2>
+
+    <div class="qa">
+        <strong>答疑 1：为什么 <code>videos.json</code> 的数据加载失败，报 <code>map is not a function</code>？</strong><br>
+        <strong>原因</strong>：<code>videos.json</code> 文件的最外层多了一个对象包裹 <code>{ "videos": [...] }</code>，导致
+        <code>response.data</code> 是对象而不是数组。对象没有 <code>map</code> 方法。<br>
+        <strong>解决</strong>：将 <code>videos.json</code> 的最外层改为直接是数组 <code>[...]</code>，去掉外层的 <code>{ }</code> 包裹。
+    </div>
+
+    <div class="qa">
+        <strong>答疑 2：为什么 Google Cloud 的视频链接无法访问？</strong><br>
+        <strong>原因</strong>：Google Cloud Storage 的示例视频链接已失效，返回 <code>AccessDenied</code> 错误。<br>
+        <strong>解决</strong>：改用 Archive.org 上的开源电影（Big Buck Bunny、Sintel、Tears of Steel、Elephant's Dream）和 W3Schools
+        的测试视频。这些链接托管在稳定的公共服务上，长期有效。
+    </div>
+
+    <div class="qa">
+        <strong>答疑 3：为什么设置了 <code>aspect-ratio: 16/9</code> 和 <code>overflow: hidden</code>
+            后，标题、元信息、简介都不见了？</strong><br>
+        <strong>原因</strong>：当时 <code>&lt;div class="video-info"&gt;</code> 是写在
+        <code>&lt;div class="player-wrapper"&gt;</code> <strong>内部</strong>的。<code>player-wrapper</code> 设置了固定的 16:9 比例和
+        <code>overflow: hidden</code>，导致超出容器高度的内容（即视频信息）被裁剪掉了。<br>
+        <strong>解决</strong>：将 <code>video-info</code> 移到 <code>player-wrapper</code>
+        <strong>外部</strong>，让两者成为兄弟元素，信息区域不再受播放器容器的高度限制和溢出裁剪影响。
+    </div>
+
+    <div class="pit">
+        <strong>踩坑 1：CSS 类名不匹配导致样式失效</strong><br>
+        在开发过程中，多次出现模板中的类名和 CSS 中定义的类名不一致的情况（如 <code>video-wrapper</code> vs
+        <code>player-wrapper</code>、<code>category-bar</code> vs <code>catorary-bar</code>）。类名不匹配时 Vite
+        不会报错，但样式完全不生效，排查起来比较隐蔽。<br>
+        <strong>教训</strong>：写完模板后，逐一核对每个 <code>class</code> 值是否和 CSS 中的选择器一致。或者在写代码时就保持复制粘贴类名的习惯，避免手动输入造成笔误。
+    </div>
+
+    <div class="pit">
+        <strong>踩坑 2：<code>aspect-ratio</code> 放错位置</strong><br>
+        最初把 <code>aspect-ratio: 16 / 9</code> 放在了 <code>.video-player</code>（video 标签）上，而不是
+        <code>.player-wrapper</code>（外层容器）上。结果播放器并没有按 16:9 显示。<br>
+        <strong>原因</strong>：<code>aspect-ratio</code> 控制的是<strong>容器</strong>的宽高比。如果放在 <code>&lt;video&gt;</code>
+        标签上，外部容器不会受其影响，无法撑起 16:9 的空间。<br>
+        <strong>教训</strong>：使用 CSS 新属性时，先理解它作用的对象是谁——是容器还是内容本身。
+    </div>
+
+    <h2>4. 注意事项总结</h2>
+
+    <div class="note">
+        <strong>JSON 数据格式验证</strong><br>
+        在请求 JSON 数据后，务必确认 <code>response.data</code> 的类型是否为你预期的（数组还是对象）。可以在 <code>.then()</code> 中先用
+        <code>console.log(Array.isArray(response.data))</code>
+        验证。如果外层结构不对，所有数组方法（<code>map</code>、<code>filter</code>、<code>find</code>）都会报错。
+    </div>
+
+    <div class="note">
+        <strong>路由参数类型转换</strong><br>
+        <code>$route.params</code> 中的所有值都是<strong>字符串</strong>类型。如果你需要和数字进行比较（如 JSON 中的 <code>id</code> 是数字），必须用
+        <code>Number()</code> 转换，否则 <code>===</code> 严格相等永远为 <code>false</code>。
+    </div>
+
+    <div class="note">
+        <strong>CSS 类名一致性</strong><br>
+        模板中的 <code>class="xxx"</code> 和 CSS 中的 <code>.xxx</code> 必须完全一致，包括大小写、拼写、连字符。这是最容易出错且最难排查的问题之一。建议：写完模板后，按顺序逐个对照
+        CSS 选择器检查。
+    </div>
+
+    <div class="note">
+        <strong><code>v-if</code> 防止空数据报错</strong><br>
+        当组件的数据依赖异步请求获取时，初始值通常为 <code>null</code> 或空数组。在模板的最外层加上 <code>v-if="data"</code>，可以防止在数据加载前访问
+        <code>data.xxx</code> 属性而报错。
+    </div>
+
+    <div class="note">
+        <strong>外部资源链接的稳定性</strong><br>
+        项目中使用的外部视频、图片链接可能会失效。建议：① 使用多个不同来源的链接，避免单一来源失效导致全部不可用；② 优先选择 Archive.org、W3Schools 等长期稳定的公共服务；③ 保留几个本地测试文件作为兜底。
+    </div>
+
+    <h2>5. 当前项目完成度</h2>
+    <table>
+        <tr>
+            <th>模块</th>
+            <th>状态</th>
+        </tr>
+        <tr>
+            <td>项目骨架（Vite + Router + Store）</td>
+            <td class="done">✅</td>
+        </tr>
+        <tr>
+            <td>NavBar 导航栏</td>
+            <td class="done">✅</td>
+        </tr>
+        <tr>
+            <td>user.js 用户模块</td>
+            <td class="done">✅</td>
+        </tr>
+        <tr>
+            <td>LoginView 登录页</td>
+            <td class="done">✅</td>
+        </tr>
+        <tr>
+            <td>VideoCard 视频卡片组件</td>
+            <td class="done">✅</td>
+        </tr>
+        <tr>
+            <td>HomeView 首页</td>
+            <td class="done">✅</td>
+        </tr>
+        <tr>
+            <td>VideoView 播放页</td>
+            <td class="done">✅</td>
+        </tr>
+        <tr>
+            <td>UserView 个人中心</td>
+            <td>⏳ 待开发</td>
+        </tr>
+    </table>
+
+    <h2>6. 明日计划</h2>
+    <ol>
+        <li>开发个人中心 <code>UserView.vue</code>（展示收藏列表和播放历史）</li>
+        <li>在视频播放页添加“收藏”按钮，配合 Vuex 的 <code>video</code> 模块</li>
+        <li>完善导航栏的登录状态显示</li>
+    </ol>
+
+</body>
+
+</html>
